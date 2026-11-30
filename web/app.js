@@ -1,4 +1,6 @@
+import { highlight, attach } from "./cypher-hl.js";
 const $ = (id) => document.getElementById(id);
+for (const id of ["code", "params", "q"]) attach($(id));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
@@ -84,8 +86,8 @@ function run() {
   const lit = $("params").value.trim() || null;
   $("steps").innerHTML = runStmts.map((s, i) => `
     <details class="stmt" id="s${i}"><summary><span class="dot"></span><span class="n">#${i + 1}</span>
-      <span class="head">${esc(firstLine(s))}</span><span class="t"></span></summary>
-      <div class="body"><pre>${esc(s)}</pre><div class="out"></div></div></details>`).join("");
+      <span class="head">${highlight(firstLine(s))}</span><span class="t"></span></summary>
+      <div class="body"><pre>${highlight(s)}</pre><div class="out"></div></div></details>`).join("");
   setAnswer("p1", null); setAnswer("p2", null);
   running = true; $("run").disabled = true; $("stop").disabled = false; t0 = performance.now();
   graphDirty = true;
