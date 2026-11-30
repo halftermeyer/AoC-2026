@@ -1,0 +1,73 @@
+# AoC-2026: Advent of Code in pure Cypher, on Relate by Neo4j
+
+Same rule as [AoC-2025](https://github.com/halftermeyer/AoC-2025): every puzzle is solved in Cypher only.
+This year the engine is [Relate](https://relatedb.ai), Neo4j's embedded graph database: no server,
+and the same Cypher runs in the terminal, in Python and **in the browser** (WebAssembly).
+
+**Try it: https://halftermeyer.github.io/AoC-2026/**
+
+## Setup
+
+```bash
+tools/setup.sh          # Relate CLI + Python wheel + Claude Code skill + web build
+```
+
+## Daily loop
+
+```bash
+uv run aoc.py new 1      # creates solutions/2026/day01.cypher + examples/day01.txt
+uv run aoc.py 1 -e       # run on the example (-e 2: a second example, examples/day01-2.txt)
+uv run aoc.py fetch 1    # download your input (AOC_SESSION=... in .env)
+uv run aoc.py 1          # run on your input
+```
+
+`$data` is the input. Statements end with `;` at the end of a line. Extra parameters go in header lines:
+`// @params {iter: 1000}` (real input), `// @example-params {iter: 10}` and `// @example2-params {...}`.
+A parameter the code uses but nobody set is bound to `null`.
+Keep the graph to explore it: `uv run aoc.py 1 --db .db/d01` then `relate -d .db/d01`.
+
+Checks:
+
+```bash
+node tools/wasm_run.mjs 2025 9         # same run on the browser engine (catches browser-only limits)
+uv run tools/check_all.py 2025         # every day, both engines, against the answers AoC accepted from you
+```
+
+## Web page
+
+`web/` is a static page that runs the solutions in the visitor's browser with Relate WASM:
+
+- pick a day, edit the Cypher, run it on the example(s) or on **your input**, which never leaves the tab;
+- get your input in by dropping `input.txt` on the box, picking a file, or with the **AoC → Cypher**
+  bookmarklet (drag it to your bookmarks bar, click it on a puzzle page of adventofcode.com);
+- edit the **Parameters** (a Cypher map bound next to `$data`);
+- see each statement's rows, the graph the run left behind (laid out by layer when nodes have a `layer`),
+  and query it;
+- 2025 day 11: pick the stopovers by clicking devices in the graph, with a live check of each set.
+
+```bash
+python3 tools/build_web.py && python3 -m http.server -d web 8000   # http://localhost:8000
+```
+
+Pushing to `main` publishes it with GitHub Pages. Puzzle inputs are never bundled.
+
+## 2025, ported
+
+Every 2025 solution runs in `solutions/2025/` and matches the accepted answers on both engines. Changes from the
+[original README](https://github.com/halftermeyer/AoC-2025):
+
+- Days 4, 5: the optional GDS alternatives are commented out (Relate has no GDS).
+- Day 9: no long `->*` walks (they overflow the browser's WebAssembly stack), and `WITH` instead of `NEXT`
+  where 246k rows carrying nodes are piped on (Relate's 256 MB per-value limit).
+- Day 10: part 2 rejects non-integer pivot values (a bug in the original, fixed upstream too).
+- Day 11: runs without stopovers, explains how they are chosen (layers, waists), and has the part 2 example.
+- Day 12: returns a `part1` column.
+
+## Relate vs Neo4j
+
+- No APOC, no GDS.
+- Explicit hop bounds are capped at 500. `aoc.py` raises the cap to 2000; the browser build cannot raise it.
+- `CALL { … } IN TRANSACTIONS` loops: keep under 100k processed rows (the `range(1, 1_000_000) … ON ERROR BREAK`
+  fixed-point trick is fine).
+- No `:param` lines: inputs are passed as parameters by the runner.
+- Avoid unbounded `->*` walks over long chains in solutions meant for the browser.

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advent of Cypher</title>
+<meta name="description" content="Advent of Code solved in pure Cypher, running in your browser on Relate by Neo4j (WebAssembly).">
+<style>
+:root {
+  --bg: #f7f7f4; --panel: #ffffff; --ink: #1b1d1f; --muted: #646a70; --line: #e2e2dc;
+  --accent: #0a6190; --accent-ink: #ffffff; --ok: #1f7a3a; --err: #b3261e; --gold: #a86b00;
+  --code-bg: #f1f1ec; --shadow: 0 1px 2px rgba(0,0,0,.05);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #161b21; --ink: #e6e8ea; --muted: #98a1aa; --line: #262d35;
+    --accent: #4fb3e8; --accent-ink: #061018; --ok: #5fd37f; --err: #ff8a80; --gold: #ffcc4d;
+    --code-bg: #11161b; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #161b21; --ink: #e6e8ea; --muted: #98a1aa; --line: #262d35;
+  --accent: #4fb3e8; --accent-ink: #061018; --ok: #5fd37f; --err: #ff8a80; --gold: #ffcc4d;
+  --code-bg: #11161b; --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+h1 span { color: var(--gold); }
+.sub { color: var(--muted); font-size: 13px; }
+.sub a { color: inherit; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
+select, button, textarea, input { font: inherit; color: inherit; }
+select { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.day { min-width: 36px; padding: 5px 0; border-radius: 6px; border: 1px solid var(--line); background: var(--panel);
+  cursor: pointer; font-family: var(--mono); font-size: 13px; }
+.day[aria-current="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.day:disabled { opacity: .35; cursor: default; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; min-width: 0; }
+.panel > .bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+  font-size: 13px; color: var(--muted); }
+.panel > .bar b { color: var(--ink); font-weight: 600; }
+.bar .sp { flex: 1; }
+textarea { width: 100%; border: 0; resize: vertical; background: var(--code-bg); padding: 12px; font: 12.5px/1.5 var(--mono);
+  tab-size: 2; outline: none; border-radius: 0 0 10px 10px; white-space: pre; overflow: auto; }
+#code { min-height: 420px; }
+#input { min-height: 230px; }
+#params { min-height: 64px; height: 110px; border-radius: 0; white-space: pre-wrap; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 6px 16px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--code-bg); color: var(--ink); font-weight: 600; }
+.note { font-size: 12px; color: var(--muted); padding: 8px 12px; line-height: 1.7; }
+.note code { font-family: var(--mono); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.bm { display: inline-block; padding: 0 8px; border: 1px dashed var(--accent); border-radius: 6px; color: var(--accent);
+  text-decoration: none; font-weight: 600; cursor: grab; }
+#input.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.answers { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 10px; }
+.answer { flex: 1 1 200px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.answer .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.answer .v { font: 600 24px/1.3 var(--mono); color: var(--gold); word-break: break-all; }
+.answer .v.empty { color: var(--muted); font-weight: 400; }
+.status { font-size: 13px; color: var(--muted); }
+.tabs { display: flex; gap: 2px; margin-top: 16px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 8px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-size: 14px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+.tabpanel { padding-top: 12px; }
+.stmt { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 8px; overflow: hidden; }
+.stmt summary { display: flex; gap: 10px; align-items: center; padding: 7px 12px; cursor: pointer; font-size: 13px; list-style: none; }
+.stmt summary::-webkit-details-marker { display: none; }
+.stmt .n { font-family: var(--mono); color: var(--muted); width: 2.5em; }
+.stmt .head { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stmt .t { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.run { background: var(--accent); animation: pulse 1s infinite; }
+.dot.ok { background: var(--ok); } .dot.err { background: var(--err); }
+@keyframes pulse { 50% { opacity: .3; } }
+.stmt .body { border-top: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; }
+.stmt pre { margin: 0 0 10px; font: 12px/1.45 var(--mono); color: var(--muted); white-space: pre-wrap; }
+.err { color: var(--err); font: 12.5px/1.45 var(--mono); white-space: pre-wrap; }
+table { border-collapse: collapse; font: 12px/1.4 var(--mono); }
+th, td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; vertical-align: top; max-width: 420px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+th { background: var(--code-bg); font-weight: 600; }
+.stats { font-size: 12px; color: var(--muted); margin-top: 6px; }
+#graph { width: 100%; height: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: block; }
+#picker { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+.pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.pickbar .sp { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font: 12px/1.4 var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--code-bg); }
+.chip.cur { border-style: dashed; border-color: var(--accent); }
+.chip .ok { color: var(--ok); } .chip .bad { color: var(--err); } .chip .cp { color: var(--gold); }
+.chip .ix { color: var(--muted); margin-right: 4px; }
+#graph circle { cursor: pointer; }
+.pkwarn { margin-top: 8px; font-size: 12.5px; color: var(--gold); }
+#graphInfo { font-size: 12px; color: var(--muted); margin: 6px 0; min-height: 18px; font-family: var(--mono); }
+.console { display: flex; flex-direction: column; gap: 8px; }
+#q { min-height: 110px; border: 1px solid var(--line); border-radius: 8px; }
+footer { margin-top: 36px; color: var(--muted); font-size: 12px; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Advent of <span>Cypher</span></h1>
+    <div class="sub">Advent of Code in pure Cypher, running in your browser on
+      <a href="https://relatedb.ai" target="_blank" rel="noopener">Relate by Neo4j</a> <span id="ver"></span> (WebAssembly). No server.</div>
+  </header>
+
+  <nav class="picker" aria-label="Puzzle">
+    <select id="year" aria-label="Year"></select>
+    <span id="days"></span>
+  </nav>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="bar"><b id="title">Cypher</b><a id="aoc" class="sub" target="_blank" rel="noopener">puzzle ↗</a>
+        <span class="sp"></span><button class="btn" id="reset" title="Discard your edits">Reset</button></div>
+      <textarea id="code" spellcheck="false" aria-label="Cypher solution"></textarea>
+    </section>
+    <section class="panel">
+      <div class="bar"><b>Input</b><span class="sp"></span>
+        <span class="seg" role="group" aria-label="Input source">
+          <button id="srcEx" aria-pressed="true">Example</button><button id="srcEx2" aria-pressed="false" hidden>Example 2</button><button id="srcMine" aria-pressed="false">My input</button>
+        </span></div>
+      <textarea id="input" spellcheck="false" aria-label="Puzzle input"></textarea>
+      <div class="note">Your input stays in this tab: everything runs locally in WebAssembly.<br>
+        Get it in: drop your <code>input.txt</code> on the box,
+        <button class="linkbtn" id="openFile">open a file…</button>
+        <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+        or drag <a id="bookmarklet" class="bm" href="#" title="Drag me to your bookmarks bar">⇪ AoC → Cypher</a>
+        to your bookmarks bar and click it on any puzzle page of adventofcode.com.</div>
+      <div class="bar" style="border-top:1px solid var(--line)"><b>Parameters</b>
+        <span class="sub">Cypher map, bound next to $data</span><span class="sp"></span>
+        <button class="btn" id="resetParams" title="Back to the day's defaults">Reset</button></div>
+      <textarea id="params" spellcheck="false" aria-label="Extra parameters (Cypher map literal)" placeholder="{}"></textarea>
+      <div class="bar" style="border-top:1px solid var(--line);border-bottom:0">
+        <button class="btn primary" id="run">▶ Run</button>
+        <button class="btn" id="stop" disabled>Stop</button>
+        <span class="sp"></span><span class="status" id="status">loading engine…</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="answers">
+    <div class="answer"><div class="k">Part 1</div><div class="v empty" id="p1">—</div></div>
+    <div class="answer"><div class="k">Part 2</div><div class="v empty" id="p2">—</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="steps">Statements</button>
+    <button role="tab" aria-selected="false" data-tab="graphTab">Graph</button>
+    <button role="tab" aria-selected="false" data-tab="consoleTab">Query the graph</button>
+  </div>
+  <div class="tabpanel" id="steps"></div>
+  <div class="tabpanel" id="graphTab" hidden>
+    <div id="picker" hidden>
+      <div class="pickbar">
+        <b>Stopovers</b>
+        <span class="sub">click devices to fill the current set, then Next</span>
+        <span class="sp"></span>
+        <button class="btn" id="pkNext">Next ›</button>
+        <button class="btn" id="pkUndo">Undo</button>
+        <button class="btn" id="pkClear">Clear</button>
+        <button class="btn" id="pkLoad" title="Start from the stopovers in the Parameters box">From parameters</button>
+        <button class="btn primary" id="pkUse">Use &amp; run</button>
+      </div>
+      <div id="pkSets" class="chips"></div>
+      <div id="pkWarn" class="pkwarn" hidden></div>
+    </div>
+    <div id="graphInfo">Run a day that builds a graph, then open this tab.</div>
+    <svg id="graph" role="img" aria-label="Graph left in the database after the run"></svg>
+  </div>
+  <div class="tabpanel" id="consoleTab" hidden>
+    <div class="console">
+      <textarea id="q" spellcheck="false" aria-label="Cypher query">MATCH (n) RETURN labels(n) AS labels, count(*) AS c ORDER BY c DESC</textarea>
+      <div><button class="btn primary" id="qrun">Run query</button> <span class="status">runs on the graph left by the last run ($data is bound)</span></div>
+      <div id="qout"></div>
+    </div>
+  </div>
+
+  <footer>Solutions by <a href="https://github.com/halftermeyer" target="_blank" rel="noopener">Pierre Halftermeyer</a>.
+    Puzzles © <a href="https://adventofcode.com" target="_blank" rel="noopener">Advent of Code</a> (Eric Wastl); inputs are not published here.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

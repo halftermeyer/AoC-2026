@@ -1,0 +1,15 @@
+# AoC asks people not to publish their puzzle inputs
+inputs/
+.env
+# local graphs from --db
+.db/
+.venv/
+__pycache__/
+vendor/*.whl
+# build output (tools/build_web.py)
+web/vendor/
+web/data.json
+# temporary local test files
+web/_tmp*
+# local Claude Code preview config
+.claude/
