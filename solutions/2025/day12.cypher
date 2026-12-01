@@ -1,5 +1,9 @@
 // Advent of Code 2025 - Day 12  (ported from github.com/halftermeyer/AoC-2025)
 // https://adventofcode.com/2025/day/12
+// The solution sorts regions into "obviously won't fit" and "obviously fits" (3x3 blocks).
+// Real inputs have no region in between, so part1 = the regions that obviously fit.
+// The example is the hard case: none of its 3 regions is obvious, so part1 is null there
+// (the expected answer, 2, needs a real packing search).
 
 CYPHER 25
 

@@ -109,10 +109,15 @@ function showResult(i, env) {
   stmtBody(i).innerHTML = env.error ? `<div class="err">${esc(env.error)}</div>` : table(env) + (st ? `<div class="stats">${esc(st)}</div>` : "");
   if (env.error) stmtEl(i).open = true;
   const r = env.rows?.[0] || {};
-  if ("part1" in r) setAnswer("p1", r.part1);
-  if ("part2" in r) setAnswer("p2", r.part2);
+  if ("part1" in r) setAnswer("p1", r.part1, true);
+  if ("part2" in r) setAnswer("p2", r.part2, true);
 }
-function setAnswer(id, v) { $(id).textContent = v == null ? "—" : fmt(v); $(id).classList.toggle("empty", v == null); }
+// returned = the column exists: a null answer shows "null" (the query could not decide), not "—" (no answer yet)
+function setAnswer(id, v, returned = false) {
+  $(id).textContent = v != null ? fmt(v) : returned ? "null" : "—";
+  $(id).title = v == null && returned ? "the query returned null for this part: see the comments at the top of the code" : "";
+  $(id).classList.toggle("empty", v == null);
+}
 
 // ---------- navigation ----------
 function key(kind) { return `aoc:${kind}:${cur.year}:${cur.day}`; }
