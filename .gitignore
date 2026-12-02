@@ -17,3 +17,5 @@ web/_tmp*
 .DS_Store
 corpus/engines/relate-wasm/
 .venv-corpus/
+# private corpus with puzzle inputs (tools/build_private_corpus.py)
+private/

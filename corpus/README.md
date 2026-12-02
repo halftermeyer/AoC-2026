@@ -77,3 +77,7 @@ verdicts, times and memory, never input or answer values. Days you haven't solve
 
 These runs are where Relate's limits show: the examples are tiny, real inputs are not. The 2015-2025 days cover
 graph walks, fixed-point loops, large `reduce` state machines (an Intcode computer), QPPs and batched writes.
+
+**A private, complete copy.** `python3 tools/build_private_corpus.py` (in the AoC-2026 repo) writes
+`private/cypher-corpus-full.zip`: this corpus plus the owner's inputs and accepted answers for every solved day, so
+`aoc` runs everything at full size with no AoC account. `private/` is gitignored; share that file privately only.
