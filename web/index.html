@@ -46,6 +46,7 @@ select { background: var(--panel); border: 1px solid var(--line); border-radius:
   cursor: pointer; font-family: var(--mono); font-size: 13px; }
 .day[aria-current="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .day:disabled { opacity: .35; cursor: default; }
+.day.todo { border-style: dashed; color: var(--muted); }
 .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
 @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);

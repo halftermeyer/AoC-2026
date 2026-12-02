@@ -9,8 +9,35 @@ const store = {
 // no-cache: revalidate data.json on every load (it carries the build id that keys the worker below)
 const data = await (await fetch("data.json", { cache: "no-cache" })).json();
 $("ver").textContent = "v" + data.relate;
-const years = [...new Set(data.days.map((d) => d.year))].sort((a, b) => b - a);
-$("year").innerHTML = years.map((y) => `<option>${y}</option>`).join("");
+// every Advent of Code year (2015 on): 25 days a year until 2024, 12 from 2025
+const FIRST_YEAR = 2015;
+const solvedYears = [...new Set(data.days.map((d) => d.year))].sort((a, b) => b - a);
+const lastYear = Math.max(solvedYears[0] ?? FIRST_YEAR, new Date().getFullYear() - (new Date().getMonth() < 11 ? 1 : 0));
+const years = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, k) => lastYear - k);
+const daysIn = (y) => (y >= 2025 ? 12 : 25);
+const solvedCount = (y) => data.days.filter((d) => d.year === y).length;
+$("year").innerHTML = years.map((y) => `<option value="${y}">${y}${solvedCount(y) ? ` · ${solvedCount(y)} solved` : ""}</option>`).join("");
+const validDay = (y, d) => Number.isInteger(y) && Number.isInteger(d) && y >= FIRST_YEAR && y <= lastYear && d >= 1 && d <= daysIn(y);
+
+// a day with no solution yet opens as a workbench: a starter query, your example and your input,
+// all kept in this browser
+const workbenches = new Map();
+const starter = (y, d) => `// Advent of Code ${y} - Day ${d}: no solution here yet, this is your workbench.
+// https://adventofcode.com/${y}/day/${d}
+// Your edits, your example and your input stay in this browser.
+// $data = the input. Statements end with ';' at end of line. Name the answer columns part1 / part2.
+
+CYPHER 25
+LET lines = [l IN split($data, '\\n') WHERE l <> '']
+RETURN size(lines) AS part1;
+`;
+function dayEntry(y, d) {
+  const solved = data.days.find((x) => x.year === y && x.day === d);
+  if (solved) return solved;
+  const k = `${y}/${d}`;
+  if (!workbenches.has(k)) workbenches.set(k, { year: y, day: d, code: starter(y, d), example: "", example2: null, variants: [], workbench: true });
+  return workbenches.get(k);
+}
 
 let cur = null;          // current {year, day, code, example}
 let source = "example";  // or "mine"
@@ -138,13 +165,15 @@ function key(kind) { return `aoc:${kind}:${cur.year}:${cur.day}`; }
 const ckey = (kind) => key(variant ? `${kind}@${variant}` : kind);
 const baseCode = () => (variant && cur.variants?.find((v) => v.name === variant)?.code) || cur.code;
 function select(year, day, v = null) {
-  cur = data.days.find((d) => d.year === year && d.day === day) || data.days.find((d) => d.year === year);
-  if (!cur) return;
+  if (!validDay(year, day)) { year = solvedYears[0] ?? lastYear; day = 1; }
+  cur = dayEntry(year, day);
   $("year").value = cur.year;
   const have = new Set(data.days.filter((d) => d.year === cur.year).map((d) => d.day));
-  $("days").innerHTML = Array.from({ length: 12 }, (_, k) => k + 1).map((d) =>
-    `<button class="day" data-day="${d}" ${have.has(d) ? "" : "disabled"} aria-current="${d === cur.day}">${d}</button>`).join(" ");
-  $("title").textContent = `${cur.year} · Day ${cur.day}`;
+  $("days").innerHTML = Array.from({ length: daysIn(cur.year) }, (_, k) => k + 1).map((d) =>
+    `<button class="day${have.has(d) ? "" : " todo"}" data-day="${d}" aria-current="${d === cur.day}"
+      aria-label="Day ${d}${have.has(d) ? "" : " (workbench)"}"
+      title="${have.has(d) ? "solved" : "no solution yet: open the workbench"}">${d}</button>`).join(" ");
+  $("title").textContent = `${cur.year} · Day ${cur.day}${cur.workbench ? " · workbench" : ""}`;
   $("aoc").href = `https://adventofcode.com/${cur.year}/day/${cur.day}`;
   variant = explore && cur.variants?.some((x) => x.name === v) ? v : null;
   renderVariants();
@@ -155,6 +184,7 @@ function select(year, day, v = null) {
   setHash();
   graphDirty = true;
   pk.sets = []; pk.cur = [];
+  if (cur.workbench) setStatus(`no solution for ${cur.year} day ${cur.day} yet: write yours here (paste the example, then your input)`);
 }
 function setSource(s) {
   if (cur && source === "mine") store.set(key("input"), $("input").value);
@@ -162,8 +192,10 @@ function setSource(s) {
   $("srcEx").setAttribute("aria-pressed", s === "example");
   $("srcEx2").setAttribute("aria-pressed", s === "example2");
   $("srcMine").setAttribute("aria-pressed", s === "mine");
-  $("input").value = s === "example" ? cur.example : s === "example2" ? cur.example2 ?? "" : store.get(key("input")) ?? "";
-  $("input").placeholder = s === "mine" ? "Paste your puzzle input here" : "";
+  $("input").value = s === "example" ? (cur.workbench ? store.get(key("example")) ?? "" : cur.example)
+    : s === "example2" ? cur.example2 ?? "" : store.get(key("input")) ?? "";
+  $("input").placeholder = s === "mine" ? "Paste your puzzle input here"
+    : cur.workbench ? "Paste the puzzle's example here" : "";
   $("params").value = store.get(key("params:" + s)) ?? defaultParams();
   graphDirty = true; pk.sets = []; pk.cur = [];
 }
@@ -171,12 +203,19 @@ function setSource(s) {
 const HEADER_KEY = { example: "example-params", example2: "example2-params", mine: "params" };
 const defaultParams = () => headerParams($("code").value, HEADER_KEY[source]) || "";
 
-$("year").onchange = () => select(+$("year").value, 1);
-$("days").onclick = (e) => { const d = e.target.closest("[data-day]"); if (d && !d.disabled) select(cur.year, +d.dataset.day); };
+$("year").onchange = () => {
+  const y = +$("year").value;
+  const solved = data.days.filter((d) => d.year === y).map((d) => d.day);
+  select(y, solved.length ? Math.min(...solved) : 1);  // the first solved day, else a day 1 workbench
+};
+$("days").onclick = (e) => { const d = e.target.closest("[data-day]"); if (d) select(cur.year, +d.dataset.day); };
 $("srcEx").onclick = () => setSource("example");
 $("srcEx2").onclick = () => setSource("example2");
 $("srcMine").onclick = () => setSource("mine");
-$("input").oninput = () => { if (source === "mine") store.set(key("input"), $("input").value); };
+$("input").oninput = () => {
+  if (source === "mine") store.set(key("input"), $("input").value);
+  else if (source === "example" && cur.workbench) store.set(key("example"), $("input").value || null);
+};
 $("code").oninput = () => {
   const edited = $("code").value !== baseCode();
   store.set(ckey("code"), edited ? $("code").value : null);
@@ -450,13 +489,8 @@ $("pkUse").onclick = async () => {
 const AOC = "https://adventofcode.com";
 function useInput(text, from, year = cur.year, day = cur.day) {
   text = text.replace(/\r\n/g, "\n");
-  const target = data.days.find((d) => d.year === year && d.day === day);
-  if (!target) { // no solution for that day yet: keep the input for when there is one
-    store.set(`aoc:input:${year}:${day}`, text);
-    setStatus(`${year} day ${day} input saved (${from}), but there is no solution for that day yet`);
-    return;
-  }
-  if (cur !== target) select(year, day);
+  if (!validDay(year, day)) { setStatus(`${year} day ${day} is not an Advent of Code day`, true); return; }
+  if (cur.year !== year || cur.day !== day) select(year, day);
   setSource("mine");
   $("input").value = text;
   store.set(key("input"), text);
@@ -549,5 +583,10 @@ $("moreVariants").onclick = () => setExplore(true);
 const [hy, hd, hv] = location.hash.slice(1).split("/");
 if (hv) explore = true;  // a link to a variant opens exploratory mode
 setExplore(explore);
-select(+hy || years[0], +hd || 1, hv ? decodeURIComponent(hv) : null);
+select(+hy || solvedYears[0] || lastYear, +hd || 1, hv ? decodeURIComponent(hv) : null);
+// the bookmarklet reuses an open tab by changing its hash: follow it
+window.addEventListener("hashchange", () => {
+  const [y, d, v] = location.hash.slice(1).split("/");
+  if (+y !== cur.year || +d !== cur.day || (v ? decodeURIComponent(v) : null) !== variant) select(+y, +d, v ? decodeURIComponent(v) : null);
+});
 startWorker();

@@ -44,6 +44,8 @@ uv run tools/check_all.py 2025         # every day, both engines, against the an
 `web/` is a static page that runs the solutions in the visitor's browser with Relate WASM:
 
 - pick a day, edit the Cypher, run it on the example(s) or on **your input**, which never leaves the tab;
+- any Advent of Code day without a solution here (`#2022/17`, the day you're on) opens as a **workbench**:
+  a starter query, your example and your input, all kept in your browser;
 - get your input in by dropping `input.txt` on the box, picking a file, or with the **AoC → Cypher**
   bookmarklet (drag it to your bookmarks bar, click it on a puzzle page of adventofcode.com);
 - edit the **Parameters** (a Cypher map bound next to `$data`);
