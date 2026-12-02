@@ -10,6 +10,8 @@
 // repeat a relationship). The loop tests "no Current number left" first, and phase 3 drops :Current from the
 // last number (see findings: the 1/0 loop rolls back the round that returns 0, periodic.commit commits it).
 // The original has no part 2.
+// Part 2 (new): 10 rounds x 5,000 moves of 3 phases each is too slow in the graph loop, so the order is a list
+// of number ids in one reduce: find the id (coll.indexOf), cut it out, insert it (value mod n - 1) further on.
 
 MATCH (n) DETACH DELETE n;
 
@@ -152,3 +154,14 @@ CALL (p, dist, size) {
 }
 MATCH (target)<-[:HAS_TOKEN]-(num:Number)
 RETURN sum(num.num) AS part1;
+
+// Part 2
+CYPHER 25
+LET vals = [l IN split($data, '\n') WHERE size(l) > 0 | toInteger(l) * 811589153]
+LET n = size(vals)
+LET ord = reduce(o = range(0, n - 1), step IN range(0, 10 * n - 1) |
+  reduce(z = null, i IN [coll.indexOf(o, step % n)] |
+    reduce(z2 = null, np IN [((i + vals[step % n]) % (n - 1) + n - 1) % (n - 1)] |
+      reduce(z3 = null, rest IN [o[0..i] + o[i + 1..]] | rest[0..np] + [step % n] + rest[np..]))))
+LET z = coll.indexOf(ord, coll.indexOf(vals, 0))
+RETURN reduce(a = 0, k IN [1000, 2000, 3000] | a + vals[ord[(z + k) % n]]) AS part2;

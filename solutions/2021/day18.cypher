@@ -1,6 +1,6 @@
 // Advent of Code 2021 - Day 18: Snailfish  (ported from github.com/halftermeyer/AoC2021WithCypher)
 // https://adventofcode.com/2021/day/18
-// Part 1 only, as in the original: day18.cypher drives load_number.cypher, merge_2_first_trees.cypher,
+// Part 1 as in the original: day18.cypher drives load_number.cypher, merge_2_first_trees.cypher,
 // reduce.cypher, explode.cypher and split.cypher through nested apoc.periodic.commit +
 // apoc.cypher.runFile. A number is the DFS-ordered linked list of its regular numbers (DFS_NEXT),
 // each labelled with its tree path (DFSLabel, '0' = left, '1' = right).
@@ -10,6 +10,9 @@
 //   - adding + reducing: ONE fixed-point loop whose step does the first applicable action, in the
 //     original's priority (explode while possible, else split one, else merge the next tree), the
 //     statements of each file again as consecutive CALL subqueries.
+// Part 2 (new, not in the original): 9,900 additions are too many for the graph loop, so a number is a flat
+// list of leaves (value * 8 + depth). After an addition one pass explodes every depth-5 pair; then a stack walk
+// splits the leftmost value >= 10 (exploding the new pair at once if it lands at depth 5); magnitude by stack.
 
 CREATE INDEX number_id IF NOT EXISTS FOR (n:Number) ON (n.id);
 CREATE INDEX number_depth IF NOT EXISTS FOR (n:Number) ON (n.depth);
@@ -212,3 +215,43 @@ RETURN count(*) AS steps;
 MATCH (n:Number)
 WITH n.val * 3^(size(n.DFSLabel) - size(replace(n.DFSLabel, "0", ""))) * 2^(size(n.DFSLabel) - size(replace(n.DFSLabel, "1", ""))) AS magnitude
 RETURN toInteger(sum(magnitude)) AS part1;
+
+// Part 2
+CYPHER 25
+LET nums = [line IN split($data, '\n') WHERE size(line) > 0 |
+  reduce(st = {d: 0, out: []}, ch IN split(line, '') |
+    CASE ch WHEN '[' THEN {d: st.d + 1, out: st.out} WHEN ']' THEN {d: st.d - 1, out: st.out}
+      WHEN ',' THEN st ELSE {d: st.d, out: st.out + [toInteger(ch) * 8 + st.d]} END).out]
+UNWIND range(0, size(nums) - 1) AS i
+UNWIND range(0, size(nums) - 1) AS j
+WITH nums, i, j WHERE i <> j
+// add (depth + 1) and explode every depth-5 pair in one pass
+WITH reduce(st = {out: [], carry: 0, pend: false}, x IN [x IN nums[i] + nums[j] | x + 1] |
+  CASE WHEN x % 8 = 5 AND NOT st.pend THEN
+    {out: CASE WHEN size(st.out) = 0 THEN [] ELSE st.out[0..-1] + [last(st.out) + (x / 8 + st.carry) * 8] END, carry: 0, pend: true}
+  WHEN x % 8 = 5 THEN {out: st.out + [4], carry: x / 8, pend: false}
+  ELSE {out: st.out + [x + st.carry * 8], carry: 0, pend: false} END).out AS r0
+// splits: left = done (all < 10), right = to do
+WITH reduce(st = {l: [], r: r0}, blk IN range(1, 40) |
+  CASE WHEN size(st.r) = 0 THEN st ELSE
+  reduce(s2 = st, _ IN range(1, 25) |
+    CASE WHEN size(s2.r) = 0 THEN s2 ELSE
+    reduce(z = null, h IN [s2.r[0]] |
+      CASE WHEN h / 8 < 10 THEN {l: s2.l + [h], r: s2.r[1..]}
+      WHEN h % 8 < 4 THEN {l: s2.l, r: [(h / 16) * 8 + h % 8 + 1, ((h / 8 + 1) / 2) * 8 + h % 8 + 1] + s2.r[1..]}
+      ELSE reduce(z2 = null, a IN [h / 16] | reduce(z3 = null, b IN [(h / 8 + 1) / 2] |
+        // the split pair is at depth 5: explode it now
+        reduce(z4 = null, lt IN [CASE WHEN size(s2.l) = 0 THEN null ELSE last(s2.l) + a * 8 END] |
+          reduce(z5 = null, rest IN [CASE WHEN size(s2.r) > 1 THEN [s2.r[1] + b * 8] + s2.r[2..] ELSE [] END] |
+            CASE WHEN lt IS NULL THEN {l: [], r: [4] + rest}
+            WHEN lt / 8 >= 10 THEN {l: s2.l[0..-1], r: [lt, 4] + rest}
+            ELSE {l: s2.l[0..-1] + [lt], r: [4] + rest} END))))
+      END)
+    END)
+  END).l AS leaves
+WITH reduce(stk = [], x IN leaves |
+  reduce(s = stk + [x], _ IN range(1, 5) |
+    CASE WHEN size(s) >= 2 AND s[-1] % 8 = s[-2] % 8 AND s[-1] % 8 > 0 THEN
+      s[0..-2] + [((s[-2] / 8) * 3 + (s[-1] / 8) * 2) * 8 + s[-1] % 8 - 1]
+    ELSE s END))[0] / 8 AS magnitude
+RETURN max(magnitude) AS part2;

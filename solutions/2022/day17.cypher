@@ -6,6 +6,9 @@
 // (JSON round trip of the sprite) -> two integer list properties sprite_dx / sprite_dy;
 // apoc.periodic.commit(apoc.cypher.runMany(6 statements)) -> fixed-point loop whose body runs the six
 // statements as sequential CALL {} blocks. The original has no part 2.
+// Part 2 (new): the 9x(3*rocks) :Pix grid cannot reach 10^12 rocks, so part 2 drops 5,000 rocks in one reduce
+// (a row = integer of 7 bits, tested with / and %: no bitwise operators), records the height after each rock,
+// then looks for the smallest period p whose last 1,000 height deltas repeat p rocks earlier and extrapolates.
 // @params {shape_nb: 2022}
 // @example-params {shape_nb: 2022}
 
@@ -167,3 +170,40 @@ MATCH (p:Pix&Rest&!Wall)
 WITH p.y AS y ORDER BY y DESC
 LIMIT 1
 RETURN y AS part1;
+
+// Part 2
+CYPHER 25
+LET jets = [c IN split(trim($data), '') | CASE c WHEN '<' THEN -1 ELSE 1 END]
+LET nj = size(jets)
+LET shapes = [[[0, 0], [1, 0], [2, 0], [3, 0]], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
+              [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, 0], [0, 1], [1, 1]]]
+LET p2 = [1, 2, 4, 8, 16, 32, 64]
+LET N = 5000
+LET sim = reduce(st = {grid: [], j: 0, hs: [0]}, k IN range(0, N - 1) |
+  reduce(z = null, cells IN [shapes[k % 5]] |
+    reduce(z2 = null, fin IN [reduce(f = {x: 2, y: size(st.grid) + 3, j: st.j, done: false}, blk IN range(1, 30) |
+        CASE WHEN f.done THEN f ELSE
+        reduce(f2 = f, _ IN range(1, 30) |
+          CASE WHEN f2.done THEN f2 ELSE
+          reduce(z3 = null, nx IN [f2.x + jets[f2.j]] |
+            reduce(z4 = null, x IN [CASE WHEN all(c IN cells WHERE 0 <= nx + c[0] <= 6 AND
+                  (f2.y + c[1] >= size(st.grid) OR (st.grid[f2.y + c[1]] / p2[nx + c[0]]) % 2 = 0)) THEN nx ELSE f2.x END] |
+              CASE WHEN all(c IN cells WHERE f2.y - 1 + c[1] >= 0 AND
+                  (f2.y - 1 + c[1] >= size(st.grid) OR (st.grid[f2.y - 1 + c[1]] / p2[x + c[0]]) % 2 = 0))
+                THEN {x: x, y: f2.y - 1, j: (f2.j + 1) % nj, done: false}
+                ELSE {x: x, y: f2.y, j: (f2.j + 1) % nj, done: true} END))
+          END)
+        END)] |
+      reduce(z5 = null, top IN [fin.y + reduce(m = 0, c IN cells | CASE WHEN c[1] > m THEN c[1] ELSE m END)] |
+        reduce(z6 = null, g IN [st.grid[0..fin.y] +
+              [i IN range(fin.y, top) | coalesce(st.grid[i], 0) + reduce(a = 0, c IN [c IN cells WHERE fin.y + c[1] = i] | a + p2[fin.x + c[0]])] +
+              st.grid[top + 1..]] |
+          {grid: g, j: fin.j, hs: st.hs + [size(g)]})))))
+LET hs = sim.hs
+LET d = [i IN range(1, N) | hs[i] - hs[i - 1]]
+LET L = 1000
+LET p = reduce(p = null, q IN range(1, N - L) |
+  CASE WHEN p IS NOT NULL THEN p WHEN d[N - L - q..N - q] = d[N - L..N] THEN q END)
+LET target = 1000000000000
+LET m = target - (N - p)
+RETURN hs[2022] AS check_part1, p AS period, hs[N - p + m % p] + (m / p) * (hs[N] - hs[N - p]) AS part2;

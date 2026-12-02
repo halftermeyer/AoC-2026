@@ -1,8 +1,10 @@
 // Advent of Code 2021 - Day 16: Packet Decoder  (ported from github.com/halftermeyer/AoC2021WithCypher)
 // https://adventofcode.com/2021/day/16
-// Part 1 only (the original solves part 1: bits as a linked list, the packet grammar as a :State
-// automaton, drawn on arrows.app (automaton.json) and written below as one CREATE).
-// Example = the first part 1 example (version sum 16).
+// The original solves part 1: bits as a linked list, the packet grammar as a :State automaton, drawn on
+// arrows.app (automaton.json) and written below as one CREATE.
+// Part 2 (new): the automaton's :Queue tokens, in bit order, are evaluated by a stack machine in one reduce
+// (an operator frame closes when its bit length or subpacket count is reached).
+// Example = the first part 1 example (version sum 16); example 2 = a part 2 example (value 1).
 
 MATCH (n) DETACH DELETE n;
 CREATE CONSTRAINT bit_pos IF NOT EXISTS FOR (b:Bit) REQUIRE (b.pos) IS NODE KEY;
@@ -118,3 +120,38 @@ RETURN count(*) AS steps;
 MATCH (q:Queue)
 WHERE q.type = "version"
 RETURN sum(q.val) AS part1;
+
+// Part 2
+CYPHER 25
+MATCH (q:Queue)-[:FIRST_BIT]->(f:Bit), (q)-[:LAST_BIT]->(l:Bit)
+WITH q, f, l ORDER BY f.pos
+WITH collect([q.type, q.val, l.pos]) AS toks
+LET res = reduce(st = {stack: [], lit: 0, res: null}, t IN toks |
+  CASE
+    WHEN st.res IS NOT NULL OR t[0] IN ['version', 'lengthTypeID'] THEN st
+    WHEN t[0] = 'typeID' THEN CASE WHEN t[1] = 4 THEN {stack: st.stack, lit: 0, res: null}
+      ELSE {stack: st.stack + [{op: t[1], mode: null, lim: null, vals: []}], lit: 0, res: null} END
+    WHEN t[0] IN ['subpacketsLength', 'subpacketsNumber'] THEN
+      {stack: st.stack[0..-1] + [{op: last(st.stack).op, vals: [],
+         mode: CASE t[0] WHEN 'subpacketsLength' THEN 'len' ELSE 'num' END,
+         lim: CASE t[0] WHEN 'subpacketsLength' THEN t[2] + t[1] ELSE t[1] END}], lit: 0, res: null}
+    WHEN t[1] >= 16 THEN {stack: st.stack, lit: st.lit * 16 + t[1] - 16, res: null}
+    ELSE
+      // a literal ends at bit t[2]: give its value to the open frame, closing frames while they are complete
+      reduce(r0 = null, e IN [reduce(c = {stack: st.stack, v: st.lit * 16 + t[1], done: false, res: null}, _ IN range(0, 200) |
+        CASE WHEN c.done THEN c
+        WHEN size(c.stack) = 0 THEN {stack: [], v: c.v, done: true, res: c.v}
+        ELSE reduce(r = null, top IN [last(c.stack)] | reduce(r2 = null, nv IN [top.vals + [c.v]] |
+          CASE WHEN (top.mode = 'len' AND t[2] = top.lim) OR (top.mode = 'num' AND size(nv) = top.lim) THEN
+            {stack: c.stack[0..-1], done: false, res: null, v: CASE top.op
+              WHEN 0 THEN reduce(a = 0, x IN nv | a + x)
+              WHEN 1 THEN reduce(a = 1, x IN nv | a * x)
+              WHEN 2 THEN reduce(a = nv[0], x IN nv | CASE WHEN x < a THEN x ELSE a END)
+              WHEN 3 THEN reduce(a = nv[0], x IN nv | CASE WHEN x > a THEN x ELSE a END)
+              WHEN 5 THEN CASE WHEN nv[0] > nv[1] THEN 1 ELSE 0 END
+              WHEN 6 THEN CASE WHEN nv[0] < nv[1] THEN 1 ELSE 0 END
+              ELSE CASE WHEN nv[0] = nv[1] THEN 1 ELSE 0 END END}
+          ELSE {stack: c.stack[0..-1] + [{op: top.op, mode: top.mode, lim: top.lim, vals: nv}], v: null, done: true, res: null} END))
+        END)] | {stack: e.stack, lit: 0, res: e.res})
+  END)
+RETURN res.res AS part2;

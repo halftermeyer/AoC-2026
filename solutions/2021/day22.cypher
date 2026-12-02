@@ -1,7 +1,9 @@
 // Advent of Code 2021 - Day 22: Reactor Reboot  (ported from github.com/halftermeyer/AoC2021WithCypher)
 // https://adventofcode.com/2021/day/22
-// Part 1 only, as in the original (one :Cube node per cube of the -50..50 region).
-// Example = the larger part 1 example (590784).
+// Part 1 as in the original (one :Cube node per cube of the -50..50 region).
+// Part 2 (new, not in the original): signed cuboids in one reduce: each step adds the intersections of its
+// cuboid with every signed cuboid so far, with the opposite sign, then itself (sign +1) if it is "on".
+// Example = the larger part 1 example (590784); example 2 = the part 2 example (2758514936282235).
 
 // (apoc.periodic.commit batched delete -> CALL IN TRANSACTIONS)
 MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS;
@@ -180,3 +182,17 @@ CALL (x) {
 } IN TRANSACTIONS OF 1 ROW;
 
 MATCH (sl:Slice) RETURN sum(sl.on) AS part1;
+
+// Part 2
+CYPHER 25
+LET steps = [line IN split($data, '\n') WHERE size(line) > 0 |
+  [CASE WHEN line STARTS WITH 'on' THEN 1 ELSE 0 END] +
+  reduce(acc = [], r IN split(split(line, ' ')[1], ',') | acc + [b IN split(substring(r, 2), '..') | toInteger(b)])]
+LET signed = reduce(cs = [], st IN steps |
+  cs + [c IN cs WHERE c[1] <= st[2] AND st[1] <= c[2] AND c[3] <= st[4] AND st[3] <= c[4] AND c[5] <= st[6] AND st[5] <= c[6] |
+          [-c[0],
+           CASE WHEN c[1] > st[1] THEN c[1] ELSE st[1] END, CASE WHEN c[2] < st[2] THEN c[2] ELSE st[2] END,
+           CASE WHEN c[3] > st[3] THEN c[3] ELSE st[3] END, CASE WHEN c[4] < st[4] THEN c[4] ELSE st[4] END,
+           CASE WHEN c[5] > st[5] THEN c[5] ELSE st[5] END, CASE WHEN c[6] < st[6] THEN c[6] ELSE st[6] END]]
+     + CASE WHEN st[0] = 1 THEN [st] ELSE [] END)
+RETURN reduce(v = 0, c IN signed | v + c[0] * (c[2] - c[1] + 1) * (c[4] - c[3] + 1) * (c[6] - c[5] + 1)) AS part2;
