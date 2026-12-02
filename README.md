@@ -73,6 +73,20 @@ Every 2025 solution runs in `solutions/2025/` and matches the accepted answers o
 - Day 11: runs without stopovers, explains how they are chosen (layers, waists), and has the part 2 example.
 - Day 12: returns a `part1` column.
 
+## Earlier years, ported
+
+Solutions from [adventofcode](https://github.com/halftermeyer/adventofcode),
+[AoC2021WithCypher](https://github.com/halftermeyer/AoC2021WithCypher),
+[AoC-2022-cypher](https://github.com/halftermeyer/AoC-2022-cypher) and
+[AoC-2023](https://github.com/halftermeyer/AoC-2023), run on Relate to see where it differs from Neo4j:
+
+- 2015-2018 were written for Neo4j in pure CYPHER 25: most run unchanged.
+- 2021-2023 used APOC, GDS and Python: ported as faithfully as possible, with APOC/GDS replaced by Cypher 25.
+
+Only days that match the accepted answers on both engines are in `solutions/` (and the page). The 9 that don't
+(memory, time or the browser's stack) are kept in `relate-feedback/not-in-app/`. What we learned is in
+[relate-feedback/FEEDBACK-2015-2023.md](relate-feedback/FEEDBACK-2015-2023.md).
+
 ## Relate vs Neo4j
 
 - No APOC procedures and no GDS. Cypher 25 has native equivalents for the usual APOC helpers

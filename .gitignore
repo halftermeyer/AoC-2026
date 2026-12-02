@@ -13,3 +13,4 @@ web/data.json
 web/_tmp*
 # local Claude Code preview config
 .claude/
+.DS_Store

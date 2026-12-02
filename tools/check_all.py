@@ -1,5 +1,5 @@
 """Check every day of a year on your real inputs against the answers AoC accepted from you.
-  uv run tools/check_all.py 2025 [days...] [--engines native,wasm]
+  uv run tools/check_all.py 2025 [days...] [--engines native,wasm] [--jobs N]
 Answers are read once from the puzzle pages (needs AOC_SESSION in .env) and cached in
 inputs/<year>/answers.json. Engines: native = aoc.py (Python), wasm = tools/wasm_run.mjs (Node)."""
 import json, pathlib, re, subprocess, sys, time, urllib.request
@@ -32,8 +32,11 @@ def answers(year, days):
 
 def parse(out):
     found = {}
-    for k, v in re.findall(r'"?(part[12])"?\s*[=:]\s*"?([^\s",}\]\x1b]+)', re.sub(r"\x1b\[[0-9;]*m", "", out)):
-        found[k] = v  # the last statement reporting a part wins
+    out = re.sub(r"\x1b\[[0-9;]*m", "", out)
+    # aoc.py prints `part1 = 33,54`; wasm_run prints JSON `"part1":"33,54"` or `"part1":123`;
+    # answers can contain commas (2018 day 11, 2024 day 17), so a quoted value is read whole
+    for k, q, v in re.findall(r'"?(part[12])"?\s*(?:=\s*|:\s*)(?:"((?:[^"\\]|\\.)*)"|([^\s",}\]]+(?:,[^\s",}\]]+)*))', out):
+        found[k] = q if q else v  # the last statement reporting a part wins
     return found
 
 
@@ -55,11 +58,15 @@ def main():
     engines = ["native", "wasm"]
     if "--engines" in args:
         i = args.index("--engines"); engines = args[i + 1].split(","); del args[i:i + 2]
+    workers = 1  # one run at a time by default: some days need over 1 GB
+    if "--jobs" in args:
+        i = args.index("--jobs"); workers = int(args[i + 1]); del args[i:i + 2]
     year = int(args[0])
-    days = [int(a) for a in args[1:]] or list(range(1, 13))
+    days = [int(a) for a in args[1:]] or sorted(
+        int(f.stem[3:]) for f in (ROOT / "solutions" / str(year)).glob("day*.cypher") if f.stem[3:].isdigit())
     want = answers(year, days)
     jobs = [(e, d) for d in days for e in engines]
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(workers) as ex:
         results = dict(zip(jobs, ex.map(lambda j: run(j[0], year, j[1]), jobs)))
     print(f"{'day':>3} {'engine':7} {'part1':10} {'part2':10} {'time':>7}  notes")
     for d in days:

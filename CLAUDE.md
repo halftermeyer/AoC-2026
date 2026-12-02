@@ -8,7 +8,8 @@ in solutions: host code only reads files and passes `$data`. Use the `relate` sk
   Answers are columns named `part1` / `part2` on the first row.
 - Header params: `// @params {...}` and `// @example-params {...}` (Cypher map literals).
 - Solutions must also run in the browser (`web/`, Relate WASM): keep explicit hop bounds ≤ 500, no APOC/GDS,
-  `IN TRANSACTIONS` loops under 100k rows. Check with `python3 tools/build_web.py` + the page.
+  no write before `CALL … IN TRANSACTIONS` in the same statement, no long `->*` walk followed by another hop.
+  Check with `node tools/wasm_run.mjs <year> <day>` or `python3 tools/build_web.py` + the page.
 - Before claiming a day works: example answer matches, then the real input.
 - Relate gotchas: no `:param`; errors are DB-API exceptions (`ProgrammingError`, `DataError`, `OperationalError`);
   one writer per store (`--db` path is locked while open).
