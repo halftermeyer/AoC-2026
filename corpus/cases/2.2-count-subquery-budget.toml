@@ -1,0 +1,16 @@
+id = "2.2-count-subquery-budget"
+title = "A COUNT {} filter over 1.2M rows at top level exceeds the nested-evaluation budget"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#22-hard-budget-of-1000000-nested-evaluations-per-statement-call-foreach-existscount-confirmed"
+owner = "relate"
+kind = "limit"
+params = { nodes = 2000, rounds = 600 }
+setup = ["UNWIND range(1, $nodes) AS i CREATE (:N {i: i})"]
+query = "UNWIND range(1, $rounds) AS i MATCH (n:N) WHERE COUNT {(n)-->()} = 0 RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 1200000 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "NestedEvaluationBudgetExceeded (1.2M COUNT {} evaluations at top level)"

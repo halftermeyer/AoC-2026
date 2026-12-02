@@ -1,0 +1,17 @@
+id = "3.8-head-let-deep-copy"
+title = "head([x IN [v] | body]), the usual let inside an expression, copies the body's result once per nesting level"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#38-headx-in-v--body-the-usual-let-inside-an-expression-deep-copies-the-bodys-result-per-level-confirmed"
+owner = "relate"
+kind = "perf"
+params = { steps = 100000 }
+query = """RETURN reduce(s = {mem: range(1, 2000), i: 0}, k IN range(1, $steps) |
+  head([c IN [1] | head([d IN [1] | head([e IN [1] | {mem: s.mem, i: s.i + c + d + e}])])])).i AS i"""
+
+[expect]
+rows = [{ i = 300000 }]  # Neo4j 2026.10.2
+max_seconds = 1.5  # the same three bindings written as reduce(r = null, x IN [v] | ...) take ~0.94 s on Relate
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "3.5 s native / 3.2 s WASM; Neo4j 0.11 s"

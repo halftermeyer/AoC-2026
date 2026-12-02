@@ -1,0 +1,21 @@
+id = "3.4-negated-label-full-scan"
+title = "A negated label in a node pattern with a property map turns an index seek into a full scan per row"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#34-a-negated-label-in-a-node-pattern-with-a-property-map-turns-an-index-seek-into-a-full-scan-per-row"
+owner = "relate"
+kind = "perf"
+params = { n = 3000 }
+setup = [
+  "UNWIND range(1, $n) AS i CREATE (:Cell {id: i})",
+  "MATCH (c:Cell) WHERE c.id % 10 = 0 SET c:Symbol",
+  "CREATE INDEX cell_id IF NOT EXISTS FOR (c:Cell) ON (c.id)",
+]
+query = "MATCH (c:Cell) MATCH (x:Cell&!Symbol {id: c.id + 1}) RETURN count(*) AS label_expr_neg"
+
+[expect]
+rows = [{ label_expr_neg = 2699 }]  # Neo4j 2026.10.2
+max_seconds = 0.2  # the WHERE NOT x:Symbol spelling takes 0.01 s on Relate
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "4.1 s native / 6.9 s WASM; Neo4j 0.02 s"

@@ -1,0 +1,22 @@
+id = "r3-shortest-named-inner-node"
+title = "SHORTEST 1 over a quantified pattern with a named inner node was exponential (fixed in 1.5.0)"
+report = "../relate-feedback/FEEDBACK.md#3-shortest-1-over-a-quantified-pattern-with-a-named-inner-node-is-exponential-in-time-and-memory"
+owner = "relate"
+kind = "perf"
+params = { layers = 20 }
+setup = [
+  "UNWIND range(0, $layers) AS l UNWIND [0, 1] AS j CREATE (:N {l: l, j: j})",
+  "MATCH (a:N), (b:N {l: a.l + 1}) CREATE (a)-[:E]->(b)",
+  "MATCH (s:N {l: 0, j: 0}), (t:N {l: $layers, j: 0}) CREATE (:S)-[:E]->(s), (t)-[:E]->(:T)",
+]
+query = "MATCH (s:S), (t:T) MATCH p = SHORTEST 1 (s)(()-[:E]->(x))+(t) RETURN length(p) AS named"
+
+[expect]
+rows = [{ named = 22 }]  # Neo4j 2026.10.2
+max_seconds = 0.5  # 2^20 paths: 1.4.0 needed > 1.5 GB at 19 layers; a BFS answers instantly
+max_mb = 200
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "fixed in 1.5.0: instant at 20 layers on both engines"

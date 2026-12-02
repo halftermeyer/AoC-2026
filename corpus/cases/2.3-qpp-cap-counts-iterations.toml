@@ -1,0 +1,20 @@
+id = "2.3-qpp-cap-counts-iterations"
+title = "The hop cap counts QPP iterations: a 2-relationship body x 300 (600 hops) passes the check, then WASM overflows its stack"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#23-the-hop-cap-counts-qpp-iterations-not-relationships-the-error-quotes-the-querys-own-bound-confirmed"
+owner = "relate"
+kind = "limit"
+params = { n = 300 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:R]->(b)",
+  "MATCH (c:C) CREATE (c)-[:V]->(c)",
+]
+query = "MATCH (a:C {i: 0}) ((x)-[:V]->()-[:R]->()){0,300} (b:C {i: $n}) RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "ERROR"
+note = "native 1 (passes the cap check); WASM TRAP: Maximum call stack size exceeded instead of the depth error"

@@ -1,0 +1,14 @@
+id = "5.1-case-order-operand"
+title = "CASE order WHEN ... is a parse error"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#51-case-limit-when--is-a-parse-error-also-skip-order-confirmed"
+owner = "relate"
+kind = "parser"
+query = "WITH 1 AS order, 2 AS skip RETURN CASE order WHEN 0 THEN 0 ELSE 1 END AS x, CASE skip WHEN 0 THEN 0 ELSE 1 END AS y"
+
+[expect]
+rows = [{ x = 1, y = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "parse error: expected BY, got \"WHEN\""

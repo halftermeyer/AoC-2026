@@ -1,0 +1,20 @@
+id = "1.2-budget-swallowed-by-on-error-break"
+title = "The nested-evaluation budget error is caught by ON ERROR BREAK: the 1/0 loop stops early and the statement succeeds"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#12-the-nested-evaluation-budget-error-is-swallowed-by-the-10-fixed-point-loop-reported-not-re-run"
+owner = "relate"
+kind = "result"
+params = { nodes = 2000, rounds = 600 }
+setup = ["UNWIND range(1, $nodes) AS i CREATE (:N {i: i})"]
+# each round runs a filtered NOT EXISTS {} per node (~2 budget passes each): 600 x 2000 crosses 1,000,000
+query = """UNWIND range(1, $rounds) AS i CALL (i) {
+  MATCH (n:N) WHERE NOT EXISTS {(n)-[r WHERE type(r) IN ['A', 'B']]->(:N)} RETURN count(*) AS c
+} IN TRANSACTIONS OF 1 ROW ON ERROR BREAK REPORT STATUS AS s
+RETURN count(CASE WHEN s.committed = true THEN 1 END) AS committed"""
+
+[expect]
+rows = [{ committed = 600 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "FAIL"
+wasm = "FAIL"
+note = "249 of 600 rounds committed, no error: NestedEvaluationBudgetExceeded is only in REPORT STATUS"

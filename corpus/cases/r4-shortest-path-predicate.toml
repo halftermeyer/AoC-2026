@@ -1,0 +1,22 @@
+id = "r4-shortest-path-predicate"
+title = "SHORTEST 1 with REPEATABLE ELEMENTS and a path predicate in WHERE returns no row"
+report = "../relate-feedback/FEEDBACK.md#re-test-on-150"
+owner = "cypher"
+kind = "result"
+# 6-node ring 0 -> 1 -> ... -> 5 -> 0; shortest walk 0 -> 4 that visits node 2 three times: 2 + 6 + 6 + 2 = 16 hops
+setup = [
+  "UNWIND range(0, 5) AS i CREATE (:R {i: i})",
+  "MATCH (a:R), (b:R {i: (a.i + 1) % 6}) CREATE (a)-[:NEXT]->(b)",
+]
+query = """MATCH REPEATABLE ELEMENTS p = SHORTEST 1 (s:R {i: 0})-[:NEXT]->{1,100}(e:R {i: 4})
+WHERE size([n IN nodes(p) WHERE n.i = 2]) >= 3
+RETURN length(p) AS l"""
+
+[expect]
+rows = []  # Neo4j 2026.10.2: the MATCH ... WHERE is applied after SHORTEST 1 picks the 4-hop path, so no row
+# (the report expected 16; a pre-filter needs the predicate inside the selected pattern)
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "no row on Relate AND on Neo4j: the WHERE after a SHORTEST pattern is a post-filter in both; a docs item, not a Relate bug"

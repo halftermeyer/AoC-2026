@@ -1,0 +1,21 @@
+id = "2.1-constant-list-column"
+title = "A constant 512-element list carried as a column over ~400k rows hits the 256 MB limit (copied per row)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#21-the-256-mb-single-value-limit-is-hit-by-plain-with-order-by-list-columns-and-range-confirmed"
+owner = "relate"
+kind = "limit"
+# the 2021 d20 shape: 212 x 212 pixels with 9 NEXT_TO each (self-loops here, so that Neo4j builds it without an
+# index lookup), a 512-entry lookup table hoisted into a variable, then ~404k rows
+setup = [
+  "UNWIND range(0, 211) AS y CALL (y) { UNWIND range(0, 211) AS x CREATE (p:Pixel {x: x, y: y, val: (x * y) % 2}) WITH p UNWIND range(0, 8) AS k CREATE (p)-[:NEXT_TO {factor: 2^k}]->(p) } IN TRANSACTIONS OF 20 ROWS",
+  "CREATE (:Algorithm {code: [i IN range(0, 511) | CASE WHEN i % 3 = 0 THEN '#' ELSE '.' END]})",
+]
+query = """MATCH (algo:Algorithm) WITH algo.code AS code MATCH (n:Pixel)-[r:NEXT_TO]->(m:Pixel)
+WITH code, n, toInteger(sum(r.factor * m.val)) AS val WITH n, code[val] AS c RETURN count(*) AS n"""
+
+[expect]
+rows = [{ n = 44944 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "DataError: single value of 256 MB, ~890 MB RSS native"

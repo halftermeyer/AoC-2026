@@ -1,0 +1,14 @@
+id = "c-reduce-where"
+title = "reduce has no WHERE filter (list comprehensions do)"
+report = "../relate-feedback/findings/part2.md#notes-no-finding"
+owner = "cypher"
+kind = "parser"
+query = "RETURN reduce(a = 0, c IN range(1, 10) WHERE c % 2 = 0 | a + c) AS evens"
+
+[expect]
+rows = [{ evens = 30 }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "parse error 'expected Pipe, got WHERE' (Neo4j: Invalid input 'WHERE')"

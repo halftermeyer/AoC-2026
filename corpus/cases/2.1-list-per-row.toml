@@ -1,0 +1,15 @@
+id = "2.1-list-per-row"
+title = "A 50-element list per row over 100k rows, kept through WITH, hits the 256 MB limit"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#21-the-256-mb-single-value-limit-is-hit-by-plain-with-order-by-list-columns-and-range-confirmed"
+owner = "relate"
+kind = "limit"
+params = { rows = 100000 }
+query = "UNWIND range(1, $rows) AS i WITH i, [x IN range(0, 49) | x + i] AS d RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 100000 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "DataError: single value of 256 MB"

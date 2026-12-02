@@ -87,6 +87,13 @@ Only days that match the accepted answers on both engines are in `solutions/` (a
 (memory, time or the browser's stack) are kept in `relate-feedback/not-in-app/`. What we learned is in
 [relate-feedback/FEEDBACK-2015-2023.md](relate-feedback/FEEDBACK-2015-2023.md).
 
+## Test corpus for Relate and Neo4j
+
+[corpus/](corpus/README.md) turns everything above into tests: one case per finding of the
+[Relate feedback](relate-feedback/FEEDBACK-2015-2023.md) (query + the expected rows, from Neo4j 2026.10.2), and every
+solved day, run on your own input against the answers Advent of Code accepted from you (inputs never leave your
+machine). `uv run corpus/run.py cases` runs the cases on Relate native and WASM; the page's footer has it as a zip.
+
 ## Relate vs Neo4j
 
 - No APOC procedures and no GDS. Cypher 25 has native equivalents for the usual APOC helpers

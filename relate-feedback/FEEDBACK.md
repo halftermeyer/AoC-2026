@@ -15,7 +15,8 @@ New since 1.4.0:
 
 - `MATCH REPEATABLE ELEMENTS p = SHORTEST 1 (s)-[:NEXT]->{1,100}(e) WHERE <path predicate>` returns no row on a
   6-node ring, while the same pattern without `SHORTEST` and `min(length(p))` finds the answer (16). The `WHERE`
-  seems to apply after the shortest path is picked, not during the search. Not checked against Neo4j yet.
+  seems to apply after the shortest path is picked, not during the search. **Checked since: Neo4j 2026.10.2 also
+  returns no row** (the `WHERE` filters after the shortest path is picked), so this is a docs item, not a Relate bug.
 - `RELATE_MAX_TRAVERSAL_DEPTH` stops at 2000 and can't be set in WASM: AoC 2026 day 2 as a walk needs ~3,500 hops.
   Not blocking (`reduce` does it).
 

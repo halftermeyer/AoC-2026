@@ -1,0 +1,15 @@
+id = "c-expression-let"
+title = "No expression-level let: values are named with head([x IN [v] | ...]) or reduce(r = null, x IN [v] | ...)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#37-minor"
+owner = "cypher"
+kind = "missing"
+# GQL's let value expression: LET x = ... IN expr END
+query = "RETURN reduce(s = 0, i IN range(1, 10) | LET sq = i * i IN s + sq END) AS total"
+
+[expect]
+rows = [{ total = 385 }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "parse error on every engine"

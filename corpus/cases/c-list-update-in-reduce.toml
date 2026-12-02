@@ -1,0 +1,18 @@
+id = "c-list-update-in-reduce"
+title = "No mutable accumulator: updating one element of a list state in reduce copies the whole list"
+report = "../relate-feedback/findings/new-2020-b.md"
+owner = "both"
+kind = "perf"
+params = { size = 10000, steps = 20000 }
+# a "last seen" table (2020 d15): an O(1) in-place update would make this linear
+query = """RETURN reduce(l = [i IN range(1, $size) | 0], t IN range(1, $steps) |
+  l[..(t * 7919) % $size] + [t] + l[(t * 7919) % $size + 1..])[0] AS first"""
+
+[expect]
+rows = [{ first = 20000 }]  # Neo4j 2026.10.2
+max_seconds = 0.5  # 20k single-element updates; with a mutable accumulator (or copy-on-write sharing) ~0.05 s
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "2.0 s native / 2.3 s WASM; Neo4j 1.5 s (copying on both)"

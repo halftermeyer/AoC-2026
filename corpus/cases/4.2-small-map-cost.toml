@@ -1,0 +1,16 @@
+id = "4.2-small-map-cost"
+title = "A one-key map value costs ~1.1 KB (a one-element list ~100 B)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#42-a-map-value-costs-11-kb-whatever-its-key-count-a-1-element-list-costs-100-b-confirmed"
+owner = "relate"
+kind = "memory"
+params = { n = 200000 }
+query = "RETURN size([i IN range(1, $n) | {a: i}]) AS n"
+
+[expect]
+rows = [{ n = 200000 }]  # Neo4j 2026.10.2
+max_mb = 150  # 200k one-element lists take ~20 MB over the runtime; a one-key map should cost about the same
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "MEM"
+wasm = "MEM"
+note = "peak 248 MB native / 274 MB WASM for 200k one-key maps"

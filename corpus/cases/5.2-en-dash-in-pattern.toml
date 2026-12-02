@@ -1,0 +1,15 @@
+id = "5.2-en-dash-in-pattern"
+title = "En dash (U+2013) in a relationship pattern is a parse error"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#52-en-dash-u2013-in-a-relationship-pattern-is-a-parse-error-confirmed-neo4j-accepts-it"
+owner = "relate"
+kind = "parser"
+setup = ["CREATE (:A)-[:R]->(:B)"]
+query = "MATCH (a)-[r]–(b) RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 2 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "InvalidUnicodeCharacter: expected -> or -"

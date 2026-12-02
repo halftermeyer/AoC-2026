@@ -1,0 +1,16 @@
+id = "4.3-node-memory"
+title = "~1.2 KB per node plus ~250 B per integer property"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#43-12-kb-per-node-plus-250-b-per-integer-property"
+owner = "relate"
+kind = "memory"
+params = { n = 150000 }
+query = "UNWIND range(1, $n) AS i CREATE (:S {a: i, b: i, c: i, d: i, e: i}) RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 150000 }]  # Neo4j 2026.10.2
+max_mb = 200  # "a few hundred bytes per node": 150k nodes x ~500 B = 75 MB over the runtime (reported +374 MB)
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "MEM"
+wasm = "MEM"
+note = "peak 329 MB native / 306 MB WASM for 150k five-property nodes"

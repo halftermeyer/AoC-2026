@@ -1,0 +1,15 @@
+id = "6.1-md5"
+title = "No hash function (MD5 / SHA)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#61-no-hash-function-md5--sha-and-no-bitwise-operators"
+owner = "both"
+kind = "missing"
+# proposed form; Neo4j only has it through APOC (apoc.util.md5(['abc']) on the reference instance)
+query = "RETURN md5('abc') AS h"
+
+[expect]
+rows = [{ h = "900150983cd24fb0d6963f7d28e17f72" }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction md5() on every engine (Neo4j only has apoc.util.md5)"

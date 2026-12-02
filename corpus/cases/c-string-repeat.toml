@@ -1,0 +1,15 @@
+id = "c-string-repeat"
+title = "No string repeat function"
+report = "../relate-feedback/findings/new-2024-b.md#notes-no-finding"
+owner = "cypher"
+kind = "missing"
+# proposed form, in Cypher 25's string namespace (Neo4j only has apoc.text.repeat)
+query = "RETURN string.repeat('ab', 3) AS s"
+
+[expect]
+rows = [{ s = "ababab" }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction string.repeat() on every engine"

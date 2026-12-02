@@ -1,0 +1,15 @@
+id = "6.4-concurrent-transactions"
+title = "No parallel option for CALL IN TRANSACTIONS (Neo4j: IN CONCURRENT TRANSACTIONS)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#64-smaller-gaps"
+owner = "relate"
+kind = "missing"
+query = """UNWIND range(1, 1000) AS i CALL (i) { CREATE (:W {i: i}) } IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS
+WITH count(*) AS rows MATCH (w:W) RETURN count(w) AS c"""
+
+[expect]
+rows = [{ c = 1000 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "does NOT reproduce as a gap: IN 4 CONCURRENT TRANSACTIONS is accepted and gives 1000 (whether it runs in parallel is not checked)"

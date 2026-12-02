@@ -1,0 +1,18 @@
+id = "3.3a-merge-low-cardinality-composite"
+title = "MERGE on 5 low-cardinality properties is quadratic even with a composite index on exactly those keys"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#33-multi-property-keys-composite-indexes-and-constraints-are-not-used-as-full-key-seeks"
+owner = "relate"
+kind = "perf"
+params = { n = 20000 }
+setup = ["CREATE INDEX s5 IF NOT EXISTS FOR (s:S) ON (s.a, s.b, s.c, s.d, s.e)"]
+query = """UNWIND range(1, $n) AS i MERGE (s:S {a: i % 10, b: (i / 10) % 10, c: (i / 100) % 10, d: (i / 1000) % 10, e: i / 10000})
+RETURN count(*) AS c"""
+
+[expect]
+rows = [{ c = 20000 }]  # Neo4j 2026.10.2
+max_seconds = 0.8  # 40k MERGEs on one selective property take 0.3 s on Relate; 20k full-key seeks should be similar
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "2.4 s native / 3.4 s WASM; Neo4j 0.23 s"

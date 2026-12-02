@@ -1,0 +1,16 @@
+id = "r6-write-before-cit-message"
+title = "WriteBeforeCallInTransactions is reported as a syntax error and does not say what to do"
+report = "../relate-feedback/FEEDBACK.md#re-test-on-150"
+owner = "both"
+kind = "error"
+query = """CREATE (:Seed {v: 0})
+WITH 1 AS one
+CALL () { MATCH (s:Seed) SET s.v = s.v + 1 } IN TRANSACTIONS OF 1 ROW"""
+
+[expect]
+error = "CREATE"  # an error is right (Neo4j refuses it too); the message should name the writing clause
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "FAIL"
+wasm = "FAIL"
+note = "'syntax error: WriteBeforeCallInTransactions: a write cannot precede CALL IN TRANSACTIONS' (Neo4j's message does not name the clause either)"

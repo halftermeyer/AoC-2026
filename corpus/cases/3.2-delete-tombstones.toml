@@ -1,0 +1,20 @@
+id = "3.2-delete-tombstones"
+title = "Deleting relationships at a node makes every later delete at that node slower"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#32-deleting-relationships-at-a-node-makes-every-later-delete-at-that-node-slower"
+owner = "relate"
+kind = "perf"
+params = { before = 10000, moves = 2000 }
+setup = [
+  "CREATE (k:K)-[:AT]->(:P)",
+  "UNWIND range(1, $before) AS i CALL (i) { MATCH (k:K)-[r:AT]->(p) DELETE r CREATE (k)-[:AT]->(p) } RETURN count(*) AS c",
+]
+query = "UNWIND range(1, $moves) AS i CALL (i) { MATCH (k:K)-[r:AT]->(p) DELETE r CREATE (k)-[:AT]->(p) } RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 2000 }]  # Neo4j 2026.10.2
+max_seconds = 0.2  # the same 2,000 moves on a fresh node take ~0.07 s: the cost should not grow with past deletes
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "0.53 s native / 0.91 s WASM after 10k earlier moves (0.07 s on a fresh node); Neo4j 0.04 s"

@@ -1,0 +1,19 @@
+id = "5.4-shortestpath-deep"
+title = "shortestPath works at any depth, WASM included (good; the docs should say so)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#54-docs-what-the-500-hop-cap-does-and-does-not-cover"
+owner = "relate"
+kind = "limit"
+params = { n = 2999 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:R]->(b)",
+]
+query = "MATCH (a:C {i: 0}), (b:C {i: $n}) MATCH p = shortestPath((a)-[:R*]-(b)) RETURN length(p) AS l"
+
+[expect]
+rows = [{ l = 2999 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "works at 2999 hops, native and WASM: behaviour to document"

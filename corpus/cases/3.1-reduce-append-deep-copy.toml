@@ -1,0 +1,16 @@
+id = "3.1-reduce-append-deep-copy"
+title = "List elements are deep-copied on append: a list of small lists costs ~10x a list of integers"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#31-appending-to-a-list-or-string-in-reduce-is-quadratic-and-list-elements-are-deep-copied-confirmed"
+owner = "relate"
+kind = "perf"
+params = { n = 10000 }
+query = "RETURN size(reduce(s = [], i IN range(1, $n) | s + [[i, i, i, i]])) AS n"
+
+[expect]
+rows = [{ n = 10000 }]  # Neo4j 2026.10.2
+max_seconds = 0.5  # the same 10k appends of integers take ~0.4 s on Relate (itself quadratic); Neo4j is instant
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "3.3 s native / 4.7 s WASM (10k appends of 4-int lists); Neo4j 0.02 s"

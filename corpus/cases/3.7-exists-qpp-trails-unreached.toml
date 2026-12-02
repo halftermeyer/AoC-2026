@@ -1,0 +1,22 @@
+id = "3.7-exists-qpp-trails-unreached"
+title = "EXISTS {(s)-[:R]->{0,k}(p)} for an unreachable p enumerates every trail of a cyclic graph"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#37-minor"
+owner = "both"
+kind = "perf"
+params = { w = 3 }
+# a w x w grid with edges both ways (many cycles) and one node no edge reaches
+setup = [
+  "UNWIND range(0, $w - 1) AS x UNWIND range(0, $w - 1) AS y CREATE (:G {x: x, y: y})",
+  "MATCH (a:G), (b:G) WHERE abs(a.x - b.x) + abs(a.y - b.y) = 1 CREATE (a)-[:R]->(b)",
+  "CREATE (:Target)",
+]
+query = "MATCH (s:G {x: 0, y: 0}), (p:Target) RETURN EXISTS { (s)-[:R]->{0,30}(p) } AS reached"
+
+[expect]
+rows = [{ reached = false }]  # Neo4j 2026.10.2
+max_seconds = 0.1  # a reachability test on 10 nodes (answer: false); Neo4j also enumerates trails (~0.25 s)
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "0.37 s native / 0.69 s WASM; Neo4j 0.24 s: both enumerate trails"

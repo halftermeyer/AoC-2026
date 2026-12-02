@@ -1,0 +1,15 @@
+id = "2.1-with-two-columns-2m-rows"
+title = "A pass-through WITH of two columns over 2M rows hits the 256 MB single-value limit"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#21-the-256-mb-single-value-limit-is-hit-by-plain-with-order-by-list-columns-and-range-confirmed"
+owner = "relate"
+kind = "limit"
+params = { n = 2000000 }
+query = "UNWIND range(1, $n) AS a WITH a, 1 AS b RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 2000000 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "DataError: single value of 256 MB (native ~0.6 s / 390 MB)"

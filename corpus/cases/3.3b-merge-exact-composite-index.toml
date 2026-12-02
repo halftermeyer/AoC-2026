@@ -1,0 +1,22 @@
+id = "3.3b-merge-exact-composite-index"
+title = "With the exact 4-property composite index, MERGE gets ~4.5x slower than with no index"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#33-multi-property-keys-composite-indexes-and-constraints-are-not-used-as-full-key-seeks"
+owner = "relate"
+kind = "perf"
+params = { n = 30 }
+setup = [
+  "UNWIND range(1, $n) AS r UNWIND range(1, $n) AS c CREATE (:Block {row: r, col: c})",
+  "CREATE INDEX port4 IF NOT EXISTS FOR (p:Port) ON (p.row, p.col, p.speed, p.orientation)",
+]
+query = """MATCH (n:Block) CALL (n) { UNWIND [[-0.5, 0], [0.5, 0], [0, 0.5], [0, -0.5]] AS d UNWIND ['+', '-'] AS o UNWIND range(0, 3) AS speed
+  MERGE (:Port {row: n.row + d[0], col: n.col + d[1], speed: speed, orientation: o}) } IN TRANSACTIONS OF 1000 ROWS
+WITH count(*) AS blocks MATCH (p:Port) RETURN count(p) AS ports"""
+
+[expect]
+rows = [{ ports = 14880 }]  # Neo4j 2026.10.2
+max_seconds = 0.3  # n = 30 makes ~15k ports; n = 40 with a single string key + index: 0.44 s for 26k ports
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "0.58 s native / 1.0 s WASM at n = 30; Neo4j 0.21 s"

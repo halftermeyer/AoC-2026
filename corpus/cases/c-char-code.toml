@@ -1,0 +1,15 @@
+id = "c-char-code"
+title = "No character / code point conversion (chr / ord)"
+report = "../relate-feedback/findings/nostar-2019-c.md#notes-not-relate-bugs"
+owner = "cypher"
+kind = "missing"
+# proposed form; today: split(' !"#...~', '') + coll.indexOf
+query = "RETURN string.fromCodePoint(65) AS c, string.codePointAt('a', 0) AS o"
+
+[expect]
+rows = [{ c = "A", o = 97 }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction string.fromCodePoint() on every engine"

@@ -1,0 +1,18 @@
+id = "4.4-cit-write-memory"
+title = "Memory of writes is not given back after each committed inner transaction of CALL IN TRANSACTIONS"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#44-memory-of-writes-is-not-given-back-after-commit-cit-and-repeated-statements"
+owner = "relate"
+kind = "memory"
+params = { n = 20000, k = 50 }
+setup = ["UNWIND range(1, $n) AS i CREATE (:C {i: i, v: 0})"]
+query = """UNWIND range(1, $k) AS round CALL (round) { MATCH (c:C) SET c.v = round } IN TRANSACTIONS OF 1 ROW
+WITH count(*) AS rounds MATCH (c:C) RETURN max(c.v) AS v"""
+
+[expect]
+rows = [{ v = 50 }]  # Neo4j 2026.10.2
+max_mb = 200  # the live graph is 20k small nodes; 50 committed rounds of SETs should not pile up (reported 543 MB)
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "MEM"
+wasm = "MEM"
+note = "peak 515 MB native / 409 MB WASM"

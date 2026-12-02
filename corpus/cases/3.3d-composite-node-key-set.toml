@@ -1,0 +1,20 @@
+id = "3.3d-composite-node-key-set"
+title = "A composite NODE KEY makes an unrelated SET ~20x slower"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#33-multi-property-keys-composite-indexes-and-constraints-are-not-used-as-full-key-seeks"
+owner = "relate"
+kind = "perf"
+params = { n = 199 }
+setup = [
+  "CREATE CONSTRAINT key_x_y IF NOT EXISTS FOR (n:Key) REQUIRE (n.x, n.y) IS NODE KEY",
+  "UNWIND range(0, $n) AS x CALL (x) { UNWIND range(0, $n) AS y CREATE (:Key {x: x, y: y}) } IN TRANSACTIONS OF 100 ROWS",
+]
+query = "MATCH (c:Key) SET c.opacity = 1 RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 40000 }]  # Neo4j 2026.10.2
+max_seconds = 0.4  # 40k nodes; the same SET on 160k nodes takes 0.53 s on Relate without the constraint
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "1.25 s native / 3.2 s WASM for 40k nodes; Neo4j 0.13 s"

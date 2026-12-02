@@ -1,0 +1,18 @@
+id = "3.9-substring-linear"
+title = "substring(s, i, 1) is linear in i: reading a long string by position is quadratic"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#39-substrings-i-1-is-linear-in-i-confirmed"
+owner = "both"
+kind = "perf"
+params = { reads = 5000 }
+query = """CYPHER 25 LET s = reduce(t = '', i IN range(1, 1000) | t + '0123456789')
+LET big = reduce(t = '', i IN range(1, 100) | t + s)
+RETURN reduce(c = 0, i IN range(1, $reads) | c + toInteger(substring(big, 999990 + i % 10, 1))) AS c"""
+
+[expect]
+rows = [{ c = 22500 }]  # Neo4j 2026.10.2
+max_seconds = 0.3  # the same reads near offset 0, or from a 1M-element list at 999990, take 0.01-0.15 s
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "2.5 s native / 10 s WASM; Neo4j 2.3 s (not Relate-specific on this shape)"

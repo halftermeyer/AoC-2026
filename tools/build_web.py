@@ -2,7 +2,7 @@
 puts the Relate WASM package in web/vendor/relate-wasm/ (downloaded from the GitHub release).
   uv run tools/build_web.py            then serve web/ (python3 -m http.server -d web 8000)
 Never bundles inputs/ : AoC asks people not to publish their puzzle inputs."""
-import hashlib, io, json, pathlib, re, tarfile, urllib.request
+import hashlib, io, json, pathlib, re, tarfile, urllib.request, zipfile
 
 RELATE_VERSION = "1.5.0"
 ROOT = pathlib.Path(__file__).parent.parent
@@ -53,6 +53,24 @@ def bundle():
     print(f"web/data.json: {len(days)} days, build {build}")
 
 
+def corpus_zip():
+    """web/corpus.zip: the Relate / Neo4j test corpus with what its runner needs (the solutions and their public
+    examples, aoc.py). Never inputs/; the Relate wheel and WASM package come from corpus/setup.sh."""
+    files = [ROOT / n for n in ("aoc.py", "relate-feedback/FEEDBACK-2015-2023.md", "relate-feedback/FEEDBACK.md")]
+    files += [f for f in sorted((ROOT / "corpus").rglob("*")) if f.is_file() and "relate-wasm" not in f.parts
+              and "__pycache__" not in f.parts and f.name != ".DS_Store"]
+    files += [f for f in sorted((ROOT / "solutions").rglob("*")) if f.is_file() and f.suffix in (".cypher", ".txt")]
+    with zipfile.ZipFile(WEB / "corpus.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            info = zipfile.ZipInfo(f"cypher-corpus/{f.relative_to(ROOT)}", date_time=(2026, 1, 1, 0, 0, 0))
+            if f.suffix == ".sh":
+                info.external_attr = 0o755 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, f.read_bytes())
+    print(f"web/corpus.zip: {len(files)} files, {(WEB / 'corpus.zip').stat().st_size // 1024} KB")
+
+
 if __name__ == "__main__":
     vendor()
     bundle()
+    corpus_zip()

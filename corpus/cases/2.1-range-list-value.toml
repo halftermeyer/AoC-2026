@@ -1,0 +1,15 @@
+id = "2.1-range-list-value"
+title = "range() as a list value fails past 2^22 elements (reported as a 384 MB value)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#21-the-256-mb-single-value-limit-is-hit-by-plain-with-order-by-list-columns-and-range-confirmed"
+owner = "relate"
+kind = "limit"
+params = { n = 4194305 }
+query = "RETURN size(range(1, $n)) AS a"
+
+[expect]
+rows = [{ a = 4194305 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "DataError: tried to build a single value of 384 MB (2^22 + 1 integers)"

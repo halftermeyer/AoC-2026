@@ -1,0 +1,19 @@
+id = "2.1-order-by-after-var-length"
+title = "ORDER BY after a var-length MATCH hits the 256 MB limit at ~490k rows (the dropped path seems carried)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#21-the-256-mb-single-value-limit-is-hit-by-plain-with-order-by-list-columns-and-range-confirmed"
+owner = "relate"
+kind = "limit"
+setup = [
+  "UNWIND range(0, 98) AS r UNWIND range(0, 98) AS c CREATE (:T {row: r, col: c})",
+  "MATCH (t:T) WITH t.row AS r, t ORDER BY t.col WITH r, collect(t) AS ts UNWIND range(0, size(ts) - 2) AS i WITH ts[i] AS a, ts[i + 1] AS b CREATE (a)-[:R]->(b)",
+]
+query = """MATCH (n:T) MATCH p = (n)-[:R*0..]->() WITH n, size(nodes(p)) - 1 AS d
+ORDER BY d DESC WITH n, collect(d) AS ds RETURN count(*) AS c"""
+
+[expect]
+rows = [{ c = 9801 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "does NOT reproduce: returns 9801 on both (6.7 s native / 12 s WASM vs 1.2 s Neo4j), no DataError"

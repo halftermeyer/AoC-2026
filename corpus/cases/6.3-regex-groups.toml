@@ -1,0 +1,15 @@
+id = "6.3-regex-groups"
+title = "No regex extraction (only =~)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#63-no-regex-extraction"
+owner = "relate"
+kind = "missing"
+# the APOC name porters reach for (present on the reference Neo4j)
+query = "RETURN apoc.text.regexGroups('move 1 from 22 to 333', '(\\\\d+)') AS g"
+
+[expect]
+rows = [{ g = [["1", "1"], ["22", "22"], ["333", "333"]] }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction apoc.text.regexGroups()"

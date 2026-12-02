@@ -1,0 +1,16 @@
+id = "4.5-reduce-list-state-memory"
+title = "A list carried unchanged in a reduce state is copied every step; native keeps the copies"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#45-a-list-carried-unchanged-in-a-reduce-state-is-copied-at-every-step-native-keeps-the-copies-confirmed"
+owner = "relate"
+kind = "memory"
+query = """CYPHER 25 LET l = [i IN range(1, 1000000) | i % 10]
+RETURN reduce(st = [l, 0], i IN range(1, 30) | [st[0], st[1] + 1])[1] AS steps"""
+
+[expect]
+rows = [{ steps = 30 }]  # Neo4j 2026.10.2
+max_mb = 400   # the list is ~8-16 MB of integers; 30 steps should not need more than a few copies
+
+[known]
+native = "MEM"
+wasm = "PASS"
+note = "native peaks ~600 MB at 30 steps (1.36 GB at 50), WASM ~175 MB"

@@ -1,0 +1,15 @@
+id = "6.4-coll-split"
+title = "No list split on a separator (apoc.coll.split)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#64-smaller-gaps"
+owner = "both"
+kind = "missing"
+# proposed form; Cypher 25 has no coll.split in Neo4j either
+query = "RETURN coll.split([1, 2, 0, 3, 0, 4, 5], 0) AS l"
+
+[expect]
+rows = [{ l = [[1, 2], [3], [4, 5]] }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction coll.split() on every engine"

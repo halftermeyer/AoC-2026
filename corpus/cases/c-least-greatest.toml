@@ -1,0 +1,14 @@
+id = "c-least-greatest"
+title = "No least() / greatest() scalar functions"
+report = "../relate-feedback/findings/nostar-2019-a.md#notes-not-relate-bugs"
+owner = "cypher"
+kind = "missing"
+query = "RETURN least(3, 1, 2) AS lo, greatest(3, 1, 2) AS hi"
+
+[expect]
+rows = [{ lo = 1, hi = 3 }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "UnknownFunction least() on every engine"

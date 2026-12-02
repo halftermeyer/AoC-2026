@@ -1,0 +1,19 @@
+id = "3.5-named-path-var-length"
+title = "Binding the path variable makes var-length expansion ~9x slower"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#35-binding-the-path-variable-makes-var-length-expansion-9x-slower"
+owner = "relate"
+kind = "perf"
+setup = [
+  "UNWIND range(0, 98) AS r UNWIND range(0, 98) AS c CREATE (:T {row: r, col: c})",
+  "MATCH (t:T) WITH t.row AS r, t ORDER BY t.col WITH r, collect(t) AS ts UNWIND range(0, size(ts) - 2) AS i WITH ts[i] AS a, ts[i + 1] AS b CREATE (a)-[:R]->(b)",
+]
+query = "MATCH (n:T) MATCH p = (n)-[:R*0..]->() RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 490050 }]  # Neo4j 2026.10.2
+max_seconds = 1.5  # without p = the same 490k paths take ~0.6 s on Relate
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "5.6 s native / 10.4 s WASM; Neo4j 0.15 s"

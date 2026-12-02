@@ -1,0 +1,17 @@
+id = "5.5-group-variable-in-call"
+title = "A group variable imported into CALL cannot be used in a quantified-path predicate"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#55-a-group-variable-imported-into-a-call-cannot-be-used-in-a-quantified-path-predicate-confirmed-neo4j-accepts-it"
+owner = "relate"
+kind = "result"
+setup = ["CREATE (:N {i: 0})-[:R]->(:N {i: 1})-[:R]->(:N {i: 2})-[:R]->(:N {i: 3})"]
+query = """CYPHER 25 MATCH (:N {i: 0})-[pre:R]-{1}(x)
+CALL (pre, x) { MATCH (x)-[cs:R WHERE NOT cs IN pre]-{1,3}() RETURN count(*) AS c }
+RETURN c"""
+
+[expect]
+rows = [{ c = 2 }]  # Neo4j 2026.10.2
+
+[known]
+native = "ERROR"
+wasm = "ERROR"
+note = "NonLocalGroupVariableReference; workaround: WITH [r IN pre | r] AS used"

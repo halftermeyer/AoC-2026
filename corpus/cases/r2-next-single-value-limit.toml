@@ -1,0 +1,15 @@
+id = "r2-next-single-value-limit"
+title = "NEXT hits the 256 MB single-value limit where the same rows through WITH pass"
+report = "../relate-feedback/FEEDBACK.md#2-next-hits-the-256-mb-single-value-limit-where-with-passes"
+owner = "relate"
+kind = "limit"
+setup = ["UNWIND range(1, 500) AS i CREATE (:P {i: i, x: i % 37, y: i % 53})"]
+query = "MATCH (a:P), (c:P) RETURN a, c NEXT RETURN count(*) AS next_rows"
+
+[expect]
+rows = [{ next_rows = 250000 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "PASS"
+note = "native DataError: single value of 256 MB; WASM passes (430 MB)"

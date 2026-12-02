@@ -1,0 +1,15 @@
+id = "c-inf-nan-identifiers"
+title = "inf / nan are float literals: WITH 5 AS inf RETURN inf gives Infinity"
+report = "../relate-feedback/findings/nostar-2017-b.md#notes-no-finding"
+owner = "cypher"
+kind = "parser"
+# the ask: either let them be variables, or a parse error that says inf / nan are reserved float literals
+query = "WITH 5 AS inf, 6 AS nan RETURN inf + nan AS s"
+
+[expect]
+rows = [{ s = 11 }]
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "FAIL"
+wasm = "FAIL"
+note = "inf + nan = NaN on Relate and Neo4j alike"

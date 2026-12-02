@@ -1,0 +1,19 @@
+id = "5.4-unbounded-star-past-500"
+title = "Unbounded * is not capped at 500 hops (good; the docs should say so)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#54-docs-what-the-500-hop-cap-does-and-does-not-cover"
+owner = "relate"
+kind = "limit"
+params = { n = 600 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:NEXT_TO]->(b)",
+]
+query = "MATCH (s:C {i: 0})-[:NEXT_TO*]->(e:C) RETURN max(e.i) AS m"
+
+[expect]
+rows = [{ m = 600 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "PASS"
+note = "works (601-node chain, max 600), native and WASM: behaviour to document"

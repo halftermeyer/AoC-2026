@@ -1,0 +1,20 @@
+id = "r1-wasm-walk-then-hop"
+title = "WASM stack overflow when a ->* walk is followed by one more hop"
+report = "../relate-feedback/FEEDBACK.md#1-wasm-stack-overflow-when-a---walk-is-followed-by-one-more-hop"
+owner = "relate"
+kind = "limit"
+params = { n = 480 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:NEXT]->(b)",
+  "MATCH (z:C {i: $n}) CREATE (z)-[:END]->(:X)",
+]
+query = "MATCH (:C {i: 0})-[:NEXT]->*(:C)-[:END]->(x) RETURN count(x) AS walk_then_hop"
+
+[expect]
+rows = [{ walk_then_hop = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "ERROR"
+note = "WASM TRAP: Maximum call stack size exceeded at 480 hops; native fine"

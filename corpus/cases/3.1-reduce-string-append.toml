@@ -1,0 +1,16 @@
+id = "3.1-reduce-string-append"
+title = "Appending to a string accumulator in reduce is quadratic"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#31-appending-to-a-list-or-string-in-reduce-is-quadratic-and-list-elements-are-deep-copied-confirmed"
+owner = "both"
+kind = "perf"
+params = { n = 400000 }
+query = "RETURN size(reduce(s = '', i IN range(1, $n) | s + 'x')) AS n"
+
+[expect]
+rows = [{ n = 400000 }]  # Neo4j 2026.10.2
+max_seconds = 0.5  # linear appends would take a few ms; Neo4j 2026.10 takes ~3.5 s here too (quadratic as well)
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "2.8 s native / 2.7 s WASM; Neo4j 2026.10 3.5 s: quadratic on Neo4j too (the report says ~1 s for 2M on Neo4j)"

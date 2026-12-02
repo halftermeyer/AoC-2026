@@ -1,0 +1,16 @@
+id = "3.1-reduce-list-append"
+title = "Appending to a list accumulator in reduce is quadratic"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#31-appending-to-a-list-or-string-in-reduce-is-quadratic-and-list-elements-are-deep-copied-confirmed"
+owner = "relate"
+kind = "perf"
+params = { n = 40000 }
+query = "RETURN size(reduce(s = [], i IN range(1, $n) | s + ['x'])) AS n"
+
+[expect]
+rows = [{ n = 40000 }]  # Neo4j 2026.10.2
+max_seconds = 1.0  # Neo4j builds a 2M-element list this way in ~1 s; 40k appends should take well under 1 s
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "SLOW"
+wasm = "SLOW"
+note = "6.9 s native / 8.4 s WASM; Neo4j 0.02 s"

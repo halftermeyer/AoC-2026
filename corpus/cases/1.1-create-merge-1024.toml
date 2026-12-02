@@ -1,0 +1,15 @@
+id = "1.1-create-merge-1024"
+title = "CREATE then MERGE in one statement duplicates nodes past 1,024 rows"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#11-create-then-merge-in-one-statement-duplicates-nodes-past-1024-rows-confirmed-also-wasm"
+owner = "relate"
+kind = "result"
+setup = ["UNWIND range(0, 1024) AS x CREATE (e:P {x: x, y: 0}) MERGE (m:P {x: e.x + 1, y: 0})"]
+query = "MATCH (p:P) RETURN count(*) AS c, count(DISTINCT p.x) AS d"
+
+[expect]
+rows = [{ c = 1026, d = 1026 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0 when the case was written
+native = "FAIL"
+wasm = "FAIL"
+note = "1027 nodes for 1026 distinct x: the MERGE of each 1,024-row batch does not see the next batch's CREATEs"

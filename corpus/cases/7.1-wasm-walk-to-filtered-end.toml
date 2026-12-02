@@ -1,0 +1,19 @@
+id = "7.1-wasm-walk-to-filtered-end"
+title = "WASM: a var-length walk to a filtered end node overflows the stack at ~450 hops"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#71-stack-overflow-also-with-no-hop-after-the-walk-a-var-length-walk-to-a-filtered-end-node"
+owner = "relate"
+kind = "limit"
+params = { n = 450 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:NEXT_TO]->(b)",
+]
+query = "MATCH (s:C {i: 0})-[:NEXT_TO*]->(e:C {i: $n}) RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "PASS"
+wasm = "ERROR"
+note = "WASM TRAP: Maximum call stack size exceeded at 450 hops; native fine"

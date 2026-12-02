@@ -1,0 +1,20 @@
+id = "2.3-var-length-600-hops"
+title = "An explicit var-length bound past the hop cap is refused as a 'syntax error' quoting the query's own bound"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#23-the-hop-cap-counts-qpp-iterations-not-relationships-the-error-quotes-the-querys-own-bound-confirmed"
+owner = "relate"
+kind = "limit"
+params = { n = 600 }
+# NB: the runner's native engine inherits RELATE_MAX_TRAVERSAL_DEPTH=2000 (set by aoc.py), WASM keeps the 500 default
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:R]->(b)",
+]
+query = "MATCH (:C {i: 0})-[:R*1..600]->(b:C) RETURN count(*) AS c, max(b.i) AS m"
+
+[expect]
+rows = [{ c = 600, m = 600 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "TraversalDepthExceeded: This query allows paths up to 600 hops (default cap 500, native and WASM; the native cap can be raised with RELATE_MAX_TRAVERSAL_DEPTH)"

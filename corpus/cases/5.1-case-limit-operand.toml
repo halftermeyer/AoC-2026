@@ -1,0 +1,14 @@
+id = "5.1-case-limit-operand"
+title = "CASE limit WHEN ... is a parse error (also skip, order)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#51-case-limit-when--is-a-parse-error-also-skip-order-confirmed"
+owner = "relate"
+kind = "parser"
+query = "WITH 1 AS limit RETURN CASE limit WHEN 0 THEN 0 ELSE 1 END AS x"
+
+[expect]
+rows = [{ x = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "parse error: unexpected token \"0\""

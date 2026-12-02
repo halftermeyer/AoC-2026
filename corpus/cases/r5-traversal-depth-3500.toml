@@ -1,0 +1,19 @@
+id = "r5-traversal-depth-3500"
+title = "The traversal-depth cap stops at 2000 (native env var) and cannot be raised in WASM: a 3,500-hop walk is refused"
+report = "../relate-feedback/FEEDBACK.md#re-test-on-150"
+owner = "relate"
+kind = "limit"
+params = { n = 3500 }
+setup = [
+  "UNWIND range(0, $n) AS i CREATE (:C {i: i})",
+  "MATCH (a:C), (b:C {i: a.i + 1}) CREATE (a)-[:NEXT]->(b)",
+]
+query = "MATCH (:C {i: 0})-[:NEXT]->{1,3500}(b:C {i: $n}) RETURN count(*) AS c"
+
+[expect]
+rows = [{ c = 1 }]  # Neo4j 2026.10.2
+
+[known]  # Relate 1.5.0, run 2026-12-02
+native = "ERROR"
+wasm = "ERROR"
+note = "TraversalDepthExceeded 'allows paths up to 3,500 hops' as a syntax error on both (native cap 2000 even raised)"

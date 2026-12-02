@@ -9,8 +9,11 @@ vendor/*.whl
 # build output (tools/build_web.py)
 web/vendor/
 web/data.json
+web/corpus.zip
 # temporary local test files
 web/_tmp*
 # local Claude Code preview config
 .claude/
 .DS_Store
+corpus/engines/relate-wasm/
+.venv-corpus/
