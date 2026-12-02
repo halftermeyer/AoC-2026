@@ -6,7 +6,8 @@ const store = {
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
 
-const data = await (await fetch("data.json")).json();
+// no-cache: revalidate data.json on every load (it carries the build id that keys the worker below)
+const data = await (await fetch("data.json", { cache: "no-cache" })).json();
 $("ver").textContent = "v" + data.relate;
 const years = [...new Set(data.days.map((d) => d.year))].sort((a, b) => b - a);
 $("year").innerHTML = years.map((y) => `<option>${y}</option>`).join("");
@@ -55,7 +56,7 @@ function table(env, max = 25) {
 function startWorker() {
   worker?.terminate();
   engineReady = false;
-  worker = new Worker("worker.js", { type: "module" });
+  worker = new Worker(`worker.js?v=${data.build ?? ""}`, { type: "module" });
   worker.onmessage = onWorker;
   worker.onerror = (e) => setStatus("engine error: " + (e.message || "failed to load"), true);
   // warm-up: the first message waits on WASM init

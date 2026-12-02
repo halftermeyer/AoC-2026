@@ -2,7 +2,7 @@
 puts the Relate WASM package in web/vendor/relate-wasm/ (downloaded from the GitHub release).
   uv run tools/build_web.py            then serve web/ (python3 -m http.server -d web 8000)
 Never bundles inputs/ : AoC asks people not to publish their puzzle inputs."""
-import io, json, pathlib, re, tarfile, urllib.request
+import hashlib, io, json, pathlib, re, tarfile, urllib.request
 
 RELATE_VERSION = "1.5.0"
 ROOT = pathlib.Path(__file__).parent.parent
@@ -43,8 +43,14 @@ def bundle():
         days.append({"year": year, "day": day, "code": f.read_text(), "variants": variants,
                      "example": ex.read_text().rstrip("\n") if ex.exists() else "",
                      "example2": ex2.read_text().rstrip("\n") if ex2.exists() else None})
-    (WEB / "data.json").write_text(json.dumps({"relate": RELATE_VERSION, "days": days}))
-    print(f"web/data.json: {len(days)} days")
+    # build id: changes whenever the page, the worker, the solutions or the engine change. The page loads
+    # worker.js and the engine with ?v=<build>, so a browser never runs a new page with a cached old worker.
+    h = hashlib.sha256(RELATE_VERSION.encode() + json.dumps(days, sort_keys=True).encode())
+    for f in ("index.html", "app.js", "worker.js", "cypher-hl.js"):
+        h.update((WEB / f).read_bytes())
+    build = h.hexdigest()[:12]
+    (WEB / "data.json").write_text(json.dumps({"relate": RELATE_VERSION, "build": build, "days": days}))
+    print(f"web/data.json: {len(days)} days, build {build}")
 
 
 if __name__ == "__main__":

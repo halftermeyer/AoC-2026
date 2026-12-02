@@ -1,12 +1,20 @@
 // Runs Relate (WASM) off the page thread. One fresh in-memory graph per run.
-import init, { RelateDb } from "./vendor/relate-wasm/relate.js";
-import { isWasmTrap } from "./vendor/relate-wasm/trap.js";
+// the page starts this worker as worker.js?v=<build>: load the engine with the same key, so a cached
+// engine from an older build is never paired with this one
+// (dynamic imports behind `ready`, so onmessage below is set at once and no early message is lost)
+const v = self.location.search;
+let RelateDb, isWasmTrap;
 
 let db = null;
 // preview features this engine can turn on: it lists them when asked for an unknown one,
 // and the ones it can't open here (e.g. vortex-store, not compiled into the WASM build) are left out
 let previews = [];
-const ready = init().then(() => {
+const ready = Promise.all([import(`./vendor/relate-wasm/relate.js${v}`), import(`./vendor/relate-wasm/trap.js${v}`)])
+  .then(([engine, trap]) => {
+    RelateDb = engine.RelateDb; isWasmTrap = trap.isWasmTrap;
+    return engine.default({ module_or_path: `./vendor/relate-wasm/relate_bg.wasm${v}` });
+  })
+  .then(() => {
   db = new RelateDb();
   try { new RelateDb(false, "?"); } catch (e) {
     const names = (String(e?.message ?? e).match(/known features: ([^)]*)\)/) || [])[1]?.split(", ") ?? [];

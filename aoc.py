@@ -5,7 +5,7 @@
   uv run aoc.py 1 -e 2            ... on a second example (solutions/2026/examples/day01-2.txt)
   uv run aoc.py 2025 8 -e         run a 2025 day
   uv run aoc.py 1 --db .db/d01    keep the graph on disk (inspect it with `relate -d .db/d01`)
-  uv run aoc.py 2 --variant walk  run an exploratory variant (solutions/2026/day02.walk.cypher)
+  uv run aoc.py 2 -v local-callables   run an exploratory variant (solutions/2026/day02.local-callables.cypher)
   uv run aoc.py new 3             scaffold solutions/2026/day03.cypher + empty example
   uv run aoc.py fetch 3           download your input (needs AOC_SESSION in .env)
 
