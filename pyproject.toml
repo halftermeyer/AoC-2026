@@ -7,4 +7,4 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-relate-db = { path = "vendor/relate_db-1.4.0-cp39-abi3-macosx_11_0_arm64.whl" }
+relate-db = { path = "vendor/relate_db-1.5.0-cp39-abi3-macosx_11_0_arm64.whl" }

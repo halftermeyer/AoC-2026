@@ -1,6 +1,6 @@
 # AoC-2026
 
-Advent of Code 2026 solved in **pure Cypher** (CYPHER 25) on **Relate** (embedded, v1.4.0). No Python/JS logic
+Advent of Code 2026 solved in **pure Cypher** (CYPHER 25) on **Relate** (embedded, v1.5.0). No Python/JS logic
 in solutions: host code only reads files and passes `$data`. Use the `relate` skill for Relate questions.
 
 - Solutions: `solutions/<year>/dayNN.cypher`, examples in `solutions/<year>/examples/`, inputs in `inputs/` (gitignored, never commit or bundle them).

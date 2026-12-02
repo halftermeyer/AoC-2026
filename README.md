@@ -65,9 +65,12 @@ Every 2025 solution runs in `solutions/2025/` and matches the accepted answers o
 
 ## Relate vs Neo4j
 
-- No APOC, no GDS.
-- Explicit hop bounds are capped at 500. `aoc.py` raises the cap to 2000; the browser build cannot raise it.
-- `CALL { … } IN TRANSACTIONS` loops: keep under 100k processed rows (the `range(1, 1_000_000) … ON ERROR BREAK`
-  fixed-point trick is fine).
+- No APOC procedures and no GDS. Cypher 25 has native equivalents for the usual APOC helpers
+  (`coll.*`, `string.*`, conditional `WHEN … THEN … ELSE`, `CALL { … } IN TRANSACTIONS`).
+- Explicit hop bounds are capped at 500. `aoc.py` raises the cap to 2000 (the maximum); the browser build cannot
+  raise it.
+- No write before `CALL { … } IN TRANSACTIONS` in the same statement: seed in a separate statement first.
+  The `range(1, 1_000_000) … ON ERROR BREAK` fixed-point trick is fine.
 - No `:param` lines: inputs are passed as parameters by the runner.
-- Avoid unbounded `->*` walks over long chains in solutions meant for the browser.
+- In solutions meant for the browser, avoid long `->*` walks followed by another hop (the WebAssembly stack
+  overflows from ~250 hops in Chrome), and prefer `WITH` to `NEXT` for large row sets carrying nodes.
