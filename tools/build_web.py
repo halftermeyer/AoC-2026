@@ -31,10 +31,16 @@ def vendor():
 def bundle():
     days = []
     for f in sorted((ROOT / "solutions").glob("*/day*.cypher")):
-        year, day = int(f.parent.name), int(re.search(r"\d+", f.stem).group())
+        m = re.fullmatch(r"day(\d+)\.cypher", f.name)
+        if not m:
+            continue  # a variant: bundled with its day below
+        year, day = int(f.parent.name), int(m.group(1))
         ex = f.parent / "examples" / f"day{day:02d}.txt"
         ex2 = f.parent / "examples" / f"day{day:02d}-2.txt"
-        days.append({"year": year, "day": day, "code": f.read_text(),
+        # exploratory variants: dayNN.<name>.cypher (other models, preview features)
+        variants = [{"name": v.name.split(".")[1], "code": v.read_text()}
+                    for v in sorted(f.parent.glob(f"day{day:02d}.*.cypher"))]
+        days.append({"year": year, "day": day, "code": f.read_text(), "variants": variants,
                      "example": ex.read_text().rstrip("\n") if ex.exists() else "",
                      "example2": ex2.read_text().rstrip("\n") if ex2.exists() else None})
     (WEB / "data.json").write_text(json.dumps({"relate": RELATE_VERSION, "days": days}))

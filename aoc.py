@@ -5,6 +5,7 @@
   uv run aoc.py 1 -e 2            ... on a second example (solutions/2026/examples/day01-2.txt)
   uv run aoc.py 2025 8 -e         run a 2025 day
   uv run aoc.py 1 --db .db/d01    keep the graph on disk (inspect it with `relate -d .db/d01`)
+  uv run aoc.py 2 --variant walk  run an exploratory variant (solutions/2026/day02.walk.cypher)
   uv run aoc.py new 3             scaffold solutions/2026/day03.cypher + empty example
   uv run aoc.py fetch 3           download your input (needs AOC_SESSION in .env)
 
@@ -13,6 +14,8 @@ A day file is plain Cypher. Statements end with `;` at the end of a line.
   // @params         {iter: 1000}   extra parameters (Cypher map literal) for the real input
   // @example-params {iter: 10}     extra parameters for the example
   // @example2-params {...}         extra parameters for example 2 (examples/dayNN-2.txt)
+  // @preview local-callables        Relate preview features this file needs (comma-separated)
+Variants (dayNN.<name>.cypher) are exploratory alternatives: other models, preview features.
 Each statement's rows are printed; columns named part1 / part2 are highlighted.
 """
 import argparse, os, pathlib, re, sys, time, urllib.request
@@ -34,9 +37,9 @@ RETURN size(lines) AS part1;
 """
 
 
-def paths(year, day):
+def paths(year, day, variant=None):
     sol = ROOT / "solutions" / str(year)
-    return (sol / f"day{day:02d}.cypher",
+    return (sol / f"day{day:02d}{'.' + variant if variant else ''}.cypher",
             sol / "examples" / f"day{day:02d}.txt",
             ROOT / "inputs" / str(year) / f"day{day:02d}.txt")
 
@@ -51,8 +54,15 @@ def header_params(conn, src, key):
     return conn.execute(f"RETURN {m.group(1)} AS m").fetchone()["m"] if m else {}
 
 
-def run(year, day, example, db, timeout):
-    code, ex, inp = paths(year, day)
+def header_preview(src):
+    m = re.search(r"^//\s*@preview\s+([\w,\s-]+?)\s*$", src, flags=re.M)
+    return ",".join(x.strip() for x in m.group(1).split(",") if x.strip()) if m else None
+
+
+def run(year, day, example, db, timeout, variant=None):
+    code, ex, inp = paths(year, day, variant)
+    if not code.exists():
+        sys.exit(f"missing {code.relative_to(ROOT)}")
     if example and example > 1:
         ex = ex.with_name(f"{ex.stem}-{example}.txt")
     data_file = ex if example else inp
@@ -60,7 +70,8 @@ def run(year, day, example, db, timeout):
         sys.exit(f"missing {data_file.relative_to(ROOT)}"
                  + ("" if example else f"  (try: uv run aoc.py fetch {day})"))
     src = code.read_text()
-    conn = relate.connect(db or ":memory:")
+    preview = header_preview(src)
+    conn = relate.connect(db or ":memory:", preview=preview)
     if timeout:
         conn.statement_timeout = timeout
     params = {"data": data_file.read_text().rstrip("\n")}
@@ -68,7 +79,8 @@ def run(year, day, example, db, timeout):
                             if example else "params")
     # a parameter the code uses but nobody set is bound to null (a solution can coalesce it)
     params |= {k: None for k in re.findall(r"\$([A-Za-z_]\w*)", src) if k not in params}
-    print(f"== {year} day {day} on {data_file.relative_to(ROOT)}")
+    print(f"== {year} day {day}{' (' + variant + ')' if variant else ''} on {data_file.relative_to(ROOT)}"
+          + (f"  [preview: {preview}]" if preview else ""))
     total = time.time()
     for i, stmt in enumerate(split_statements(src), 1):
         t = time.time()
@@ -124,9 +136,10 @@ def main():
                    help="run on the example (or on example N: examples/dayNN-N.txt)")
     p.add_argument("--db", help="store path instead of :memory: (reused as is: delete it to start fresh)")
     p.add_argument("--timeout", type=float, help="statement timeout in seconds")
+    p.add_argument("-v", "--variant", help="run solutions/<year>/dayNN.<VARIANT>.cypher")
     a = p.parse_args(args)
     year, day = (a.nums if len(a.nums) == 2 else (DEFAULT_YEAR, a.nums[0]))
-    {"run": lambda: run(year, day, a.example, a.db, a.timeout),
+    {"run": lambda: run(year, day, a.example, a.db, a.timeout, a.variant),
      "new": lambda: new(year, day),
      "fetch": lambda: fetch(year, day)}[cmd]()
 

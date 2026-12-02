@@ -1,6 +1,6 @@
 // Run a day with the browser build of Relate (WASM) under Node, to catch browser-only failures
 // (small WASM stack, 500-hop cap) without opening the page. Needs `python3 tools/build_web.py` first.
-//   node tools/wasm_run.mjs 2025 9 [-e | -e2]
+//   node tools/wasm_run.mjs 2025 9 [-e | -e2] [--variant NAME]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -10,14 +10,18 @@ const pkg = path.join(root, "web/vendor/relate-wasm");
 const { initSync, RelateDb } = await import(pathToFileURL(path.join(pkg, "relate.js")));
 initSync({ module: fs.readFileSync(path.join(pkg, "relate_bg.wasm")) });
 
-const [year, day, flag] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const vi = argv.indexOf("--variant");
+const variant = vi >= 0 ? argv.splice(vi, 2)[1] : null;
+const [year, day, flag] = argv;
 const dd = String(day).padStart(2, "0");
 const exN = flag === "-e" ? 1 : flag?.startsWith("-e") ? Number(flag.slice(2)) : 0;
 const example = exN > 0;
-const src = fs.readFileSync(path.join(root, `solutions/${year}/day${dd}.cypher`), "utf8");
+const src = fs.readFileSync(path.join(root, `solutions/${year}/day${dd}${variant ? "." + variant : ""}.cypher`), "utf8");
 const data = fs.readFileSync(path.join(root, example ? `solutions/${year}/examples/day${dd}${exN > 1 ? `-${exN}` : ""}.txt` : `inputs/${year}/day${dd}.txt`), "utf8").replace(/\n+$/, "");
 const stmts = src.split(/;[ \t]*$/m).map((s) => s.trim()).filter((s) => s.replace(/\/\/[^\n]*/g, "").trim());
-const db = new RelateDb();
+const preview = (src.match(/^\/\/\s*@preview\s+([\w,\s-]+?)\s*$/m) || [])[1]?.split(",").map((s) => s.trim()).filter(Boolean).join(",") || null;
+const db = new RelateDb(false, preview);
 const lit = (src.match(new RegExp(`^//\\s*@${example ? (exN > 1 ? `example${exN}-params` : "example-params") : "params"}\\s+(\\{.*\\})\\s*$`, "m")) || [])[1];
 const extra = lit ? JSON.parse(db.execute(`RETURN ${lit} AS m`, null)).rows[0].m : {};
 // a parameter the code uses but nobody set is bound to null (same rule as aoc.py and the page)

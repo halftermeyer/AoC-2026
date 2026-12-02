@@ -3,7 +3,16 @@ import init, { RelateDb } from "./vendor/relate-wasm/relate.js";
 import { isWasmTrap } from "./vendor/relate-wasm/trap.js";
 
 let db = null;
-const ready = init().then(() => { db = new RelateDb(); });
+// preview features this engine can turn on: it lists them when asked for an unknown one,
+// and the ones it can't open here (e.g. vortex-store, not compiled into the WASM build) are left out
+let previews = [];
+const ready = init().then(() => {
+  db = new RelateDb();
+  try { new RelateDb(false, "?"); } catch (e) {
+    const names = (String(e?.message ?? e).match(/known features: ([^)]*)\)/) || [])[1]?.split(", ") ?? [];
+    previews = names.filter((n) => { try { new RelateDb(false, n).free(); return true; } catch { return false; } });
+  }
+});
 
 // Keep integers above 2^53 exact (AoC answers can be big).
 const parse = (s) =>
@@ -14,9 +23,15 @@ const parse = (s) =>
 
 self.onmessage = async ({ data: msg }) => {
   await ready;
+  if (msg.type === "previews") { self.postMessage({ type: "previews", names: previews }); return; }
   if (msg.type === "run") {
     db?.free();
-    db = new RelateDb();
+    try { db = new RelateDb(false, msg.preview || null); }
+    catch (err) {
+      db = new RelateDb();
+      self.postMessage({ type: "fatal", i: -1, error: `preview: ${err?.message ?? err}` });
+      return;
+    }
     let extra = {};
     if (msg.paramsLiteral) {
       const env = parse(db.execute(`RETURN ${msg.paramsLiteral} AS m`, null));

@@ -24,6 +24,12 @@ uv run aoc.py 1          # run on your input
 `$data` is the input. Statements end with `;` at the end of a line. Extra parameters go in header lines:
 `// @params {iter: 1000}` (real input), `// @example-params {iter: 10}` and `// @example2-params {...}`.
 A parameter the code uses but nobody set is bound to `null`.
+A file that uses a Relate preview feature says so: `// @preview local-callables` (comma-separated).
+
+**Exploratory variants** sit next to a day as `dayNN.<name>.cypher`: another model of the puzzle, a preview
+feature, an idea that only works on the examples. `uv run aoc.py 2 --variant walk -e` runs one. In the page,
+**Explore** shows them and runs everything with all of Relate's preview features on.
+
 Keep the graph to explore it: `uv run aoc.py 1 --db .db/d01` then `relate -d .db/d01`.
 
 Checks:
@@ -43,7 +49,9 @@ uv run tools/check_all.py 2025         # every day, both engines, against the an
 - edit the **Parameters** (a Cypher map bound next to `$data`);
 - see each statement's rows, the graph the run left behind (laid out by layer when nodes have a `layer`),
   and query it;
-- 2025 day 11: pick the stopovers by clicking devices in the graph, with a live check of each set.
+- 2025 day 11: pick the stopovers by clicking devices in the graph, with a live check of each set;
+- **Explore** mode: the days' exploratory variants and Relate's preview features (a link like `#2026/2/walk`
+  opens a variant directly).
 
 ```bash
 python3 tools/build_web.py && python3 -m http.server -d web 8000   # http://localhost:8000

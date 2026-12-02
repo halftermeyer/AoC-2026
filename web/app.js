@@ -15,11 +15,17 @@ let cur = null;          // current {year, day, code, example}
 let source = "example";  // or "mine"
 let worker = null, running = false, engineReady = false;
 let runStmts = [], runParams = null;
+// exploratory mode: shows the day's variants (dayNN.<name>.cypher) and runs with every Relate preview on
+let explore = store.get("aoc:explore") === "1";
+let variant = null;      // null = the main solution
+let allPreviews = [];    // the preview features the engine can turn on (asked from the worker)
 
 // ---------- Cypher script helpers (same rules as aoc.py) ----------
 const splitStatements = (src) =>
   src.split(/;[ \t]*$/m).map((s) => s.trim()).filter((s) => s.replace(/\/\/[^\n]*/g, "").trim());
 const headerParams = (src, key) => (src.match(new RegExp(`^//\\s*@${key}\\s+(\\{.*\\})\\s*$`, "m")) || [])[1] || null;
+const headerPreview = (src) => ((src.match(/^\/\/\s*@preview\s+([\w,\s-]+?)\s*$/m) || [])[1] || "")
+  .split(",").map((s) => s.trim()).filter(Boolean);
 const firstLine = (s) => s.replace(/^(\s*\/\/[^\n]*\n)+/, "").split("\n").find((l) => l.trim()) || s;
 
 // ---------- values ----------
@@ -55,13 +61,15 @@ function startWorker() {
   // warm-up: the first message waits on WASM init
   pending.set(0, () => { engineReady = true; if (/^loading|^engine/.test($("status").textContent)) setStatus("ready"); });
   worker.postMessage({ type: "query", id: 0, query: "RETURN 1" });
+  worker.postMessage({ type: "previews" });
 }
 const pending = new Map();
 let qid = 1;
 const query = (q, params) => new Promise((res) => { const id = qid++; pending.set(id, res); worker.postMessage({ type: "query", id, query: q, params }); });
 
-let t0 = 0;
+let t0 = 0, runPreview = [];
 function onWorker({ data: m }) {
+  if (m.type === "previews") { allPreviews = m.names; return; }
   if (m.type === "queryResult") { const cb = pending.get(m.id); pending.delete(m.id); cb?.(m.env); return; }
   if (m.type === "start") { markStmt(m.i, "run"); setStatus(`running statement ${m.i + 1}/${runStmts.length}…`); return; }
   if (m.type === "result") { showResult(m.i, m.env); return; }
@@ -91,12 +99,16 @@ function run() {
   setAnswer("p1", null); setAnswer("p2", null);
   running = true; $("run").disabled = true; $("stop").disabled = false; t0 = performance.now();
   graphDirty = true;
-  worker.postMessage({ type: "run", statements: runStmts, params: runParams, paramsLiteral: lit, continueOnError: false });
+  // previews: the ones the code asks for (// @preview a,b), plus all of them in exploratory mode
+  runPreview = [...new Set([...headerPreview(code), ...(explore ? allPreviews : [])])];
+  worker.postMessage({ type: "run", statements: runStmts, params: runParams, paramsLiteral: lit, continueOnError: false,
+                       preview: runPreview.join(",") });
 }
 function finish(err, bad) {
   running = false; $("run").disabled = false; $("stop").disabled = true;
   const secs = ((performance.now() - t0) / 1000).toFixed(2);
-  setStatus(err ? `stopped: ${err}`.slice(0, 120) : `done in ${secs}s`, bad);
+  const pv = runPreview.length ? ` · previews: ${explore ? "all" : runPreview.join(", ")}` : "";
+  setStatus(err ? `stopped: ${err}`.slice(0, 120) : `done in ${secs}s${pv}`, bad);
   if (!$("graphTab").hidden) drawGraph();
 }
 const stmtEl = (i) => $("s" + i);
@@ -121,7 +133,10 @@ function setAnswer(id, v, returned = false) {
 
 // ---------- navigation ----------
 function key(kind) { return `aoc:${kind}:${cur.year}:${cur.day}`; }
-function select(year, day) {
+// code edits are kept per variant
+const ckey = (kind) => key(variant ? `${kind}@${variant}` : kind);
+const baseCode = () => (variant && cur.variants?.find((v) => v.name === variant)?.code) || cur.code;
+function select(year, day, v = null) {
   cur = data.days.find((d) => d.year === year && d.day === day) || data.days.find((d) => d.year === year);
   if (!cur) return;
   $("year").value = cur.year;
@@ -130,11 +145,13 @@ function select(year, day) {
     `<button class="day" data-day="${d}" ${have.has(d) ? "" : "disabled"} aria-current="${d === cur.day}">${d}</button>`).join(" ");
   $("title").textContent = `${cur.year} · Day ${cur.day}`;
   $("aoc").href = `https://adventofcode.com/${cur.year}/day/${cur.day}`;
-  $("code").value = store.get(key("code")) ?? cur.code;
+  variant = explore && cur.variants?.some((x) => x.name === v) ? v : null;
+  renderVariants();
+  loadCode();
   $("srcEx2").hidden = cur.example2 == null;
   setSource("example");
   $("steps").innerHTML = ""; setAnswer("p1", null); setAnswer("p2", null);
-  history.replaceState(null, "", `#${cur.year}/${cur.day}`);
+  setHash();
   graphDirty = true;
   pk.sets = []; pk.cur = [];
 }
@@ -159,8 +176,20 @@ $("srcEx").onclick = () => setSource("example");
 $("srcEx2").onclick = () => setSource("example2");
 $("srcMine").onclick = () => setSource("mine");
 $("input").oninput = () => { if (source === "mine") store.set(key("input"), $("input").value); };
-$("code").oninput = () => store.set(key("code"), $("code").value === cur.code ? null : $("code").value);
-$("reset").onclick = () => { store.set(key("code"), null); $("code").value = cur.code; };
+$("code").oninput = () => {
+  const edited = $("code").value !== baseCode();
+  store.set(ckey("code"), edited ? $("code").value : null);
+  store.set(ckey("code:base"), edited ? baseCode() : null);  // the published code this edit started from
+  markStale();
+};
+$("reset").onclick = () => { store.set(ckey("code"), null); store.set(ckey("code:base"), null); $("code").value = baseCode(); markStale(); };
+function loadCode() { $("code").value = store.get(ckey("code")) ?? baseCode(); markStale(); }
+// your saved edit wins over the published code: say so when the published code changed since
+function markStale() {
+  const stale = store.get(ckey("code")) != null && store.get(ckey("code:base")) !== baseCode();
+  $("stale").hidden = !stale;
+  $("reset").classList.toggle("hot", stale);
+}
 $("params").oninput = () => store.set(key("params:" + source), $("params").value === defaultParams() ? null : $("params").value);
 $("resetParams").onclick = () => { store.set(key("params:" + source), null); $("params").value = defaultParams(); };
 $("run").onclick = run;
@@ -486,7 +515,38 @@ window.addEventListener("message", (e) => {
   useInput(m.input, "adventofcode.com", m.year, m.day);
 });
 
+// ---------- exploratory mode ----------
+function setHash() { history.replaceState(null, "", `#${cur.year}/${cur.day}${variant ? "/" + variant : ""}`); }
+function renderVariants() {
+  const vs = cur.variants || [];
+  $("variant").hidden = !explore || !vs.length;
+  $("variant").innerHTML = [`<option value="">main solution</option>`,
+    ...vs.map((v) => `<option value="${esc(v.name)}">variant: ${esc(v.name)}</option>`)].join("");
+  $("variant").value = variant || "";
+  $("moreVariants").hidden = explore || !vs.length;
+  $("moreVariants").textContent = `+${vs.length} exploratory variant${vs.length > 1 ? "s" : ""}`;
+}
+function setVariant(v) {
+  variant = v || null;
+  renderVariants(); loadCode(); setSource(source);
+  $("steps").innerHTML = ""; setAnswer("p1", null); setAnswer("p2", null);
+  setHash();
+}
+function setExplore(on) {
+  explore = on;
+  store.set("aoc:explore", on ? "1" : null);
+  $("explore").checked = on;
+  document.body.classList.toggle("exploring", on);
+  if (!cur) return;
+  if (!on && variant) setVariant(null); else renderVariants();
+}
+$("explore").onchange = () => setExplore($("explore").checked);
+$("variant").onchange = () => setVariant($("variant").value);
+$("moreVariants").onclick = () => setExplore(true);
+
 // ---------- boot ----------
-const [hy, hd] = location.hash.slice(1).split("/").map(Number);
-select(hy || years[0], hd || 1);
+const [hy, hd, hv] = location.hash.slice(1).split("/");
+if (hv) explore = true;  // a link to a variant opens exploratory mode
+setExplore(explore);
+select(+hy || years[0], +hd || 1, hv ? decodeURIComponent(hv) : null);
 startWorker();
