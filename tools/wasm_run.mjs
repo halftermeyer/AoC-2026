@@ -1,6 +1,6 @@
 // Run a day with the browser build of Relate (WASM) under Node, to catch browser-only failures
 // (small WASM stack, 500-hop cap) without opening the page. Needs `python3 tools/build_web.py` first.
-//   node tools/wasm_run.mjs 2025 9 [-e | -e2] [--variant NAME]
+//   node tools/wasm_run.mjs 2025 9 [-e | -e 2 | -e2] [--variant NAME]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,9 +13,10 @@ initSync({ module: fs.readFileSync(path.join(pkg, "relate_bg.wasm")) });
 const argv = process.argv.slice(2);
 const vi = argv.indexOf("--variant");
 const variant = vi >= 0 ? argv.splice(vi, 2)[1] : null;
-const [year, day, flag] = argv;
+const [year, day, flag, next] = argv;
 const dd = String(day).padStart(2, "0");
-const exN = flag === "-e" ? 1 : flag?.startsWith("-e") ? Number(flag.slice(2)) : 0;
+// -e, -e2, "-e 2" or -e 2 (the aoc.py spelling)
+const exN = flag === "-e" ? (/^\d+$/.test(next ?? "") ? Number(next) : 1) : flag?.startsWith("-e") ? Number(flag.slice(2).trim()) : 0;
 const example = exN > 0;
 const src = fs.readFileSync(path.join(root, `solutions/${year}/day${dd}${variant ? "." + variant : ""}.cypher`), "utf8");
 const data = fs.readFileSync(path.join(root, example ? `solutions/${year}/examples/day${dd}${exN > 1 ? `-${exN}` : ""}.txt` : `inputs/${year}/day${dd}.txt`), "utf8").replace(/\n+$/, "");
