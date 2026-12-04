@@ -1,0 +1,16 @@
+id = "3.10-match-with-where-limit"
+title = "MATCH (n) WITH n WHERE <test> RETURN n LIMIT 1 is as slow as testing every node"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#310-a-with--where--filter-filter-runs-on-every-upstream-row-before-limit-takes-one-confirmed"
+owner = "relate"
+kind = "perf"
+setup = ["UNWIND range(1, 20000) AS i CREATE (:N {i: i})"]
+query = "MATCH (n:N) WITH n WHERE size([y IN range(1, 2000) WHERE y > n.i]) >= 0 RETURN 1 AS found LIMIT 1"
+
+[expect]
+rows = [{ found = 1 }]  # Neo4j 2026.10.2
+max_seconds = 1  # one node passes the test at once; the same predicate inside MATCH (n:N) WHERE ... takes 0.004 s
+
+[known]
+native = "SLOW"
+wasm = "SLOW"
+note = "~6.9 s native: every node is tested before LIMIT keeps one"
