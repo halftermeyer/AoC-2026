@@ -1,0 +1,15 @@
+id = "3.10-limit-not-lazy"
+title = "LIMIT does not stop the work upstream: every row is computed first"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#310-limit-does-not-stop-the-work-upstream-every-row-is-computed-first-confirmed"
+owner = "relate"
+kind = "perf"
+query = "UNWIND range(1, 20000) AS x WITH x WHERE size([y IN range(1, 2000) WHERE y > x]) >= 0 RETURN x LIMIT 1"
+
+[expect]
+rows = [{ x = 1 }]  # Neo4j 2026.10.2
+max_seconds = 1  # one row is enough: Neo4j takes 0.08 s; without LIMIT, every row costs 5.7 s on Relate
+
+[known]  # Relate 1.5.0, run 2026-12-04
+native = "SLOW"
+wasm = "SLOW"
+note = "5.9 s native: the same as without LIMIT (5.7 s); any() and a CASE inside reduce do short-circuit"
