@@ -129,6 +129,7 @@ th { background: var(--code-bg); font-weight: 600; }
 #graphInfo { font-size: 12px; color: var(--muted); margin: 6px 0; min-height: 18px; font-family: var(--mono); }
 .console { display: flex; flex-direction: column; gap: 8px; }
 #q { min-height: 110px; border: 1px solid var(--line); border-radius: 8px; }
+#ver { font: inherit; padding: 0 2px; margin: 0 2px; }
 footer { margin-top: 36px; color: var(--muted); font-size: 12px; }
 footer a { color: inherit; }
 </style>
@@ -138,7 +139,9 @@ footer a { color: inherit; }
   <header>
     <h1>Advent of <span>Cypher</span></h1>
     <div class="sub">Advent of Code in pure Cypher, running in your browser on
-      <a href="https://relatedb.ai" target="_blank" rel="noopener">Relate by Neo4j</a> <span id="ver"></span> (WebAssembly). No server.</div>
+      <a href="https://relatedb.ai" target="_blank" rel="noopener">Relate by Neo4j</a>
+      <select id="ver" aria-label="Relate version" title="Relate version: the one bundled with this page, or any published @relate/relate-wasm (loaded from jsDelivr)"></select>
+      (WebAssembly). No server.</div>
   </header>
 
   <nav class="picker" aria-label="Puzzle">

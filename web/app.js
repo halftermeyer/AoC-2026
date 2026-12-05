@@ -8,7 +8,34 @@ const store = {
 
 // no-cache: revalidate data.json on every load (it carries the build id that keys the worker below)
 const data = await (await fetch("data.json", { cache: "no-cache" })).json();
-$("ver").textContent = "v" + data.relate;
+// Relate version: the bundled one (data.relate), or any version of @relate/relate-wasm published on npm (the
+// worker loads those from jsDelivr). Chosen from the picker, kept in the link (#2026/5?relate=1.3.0) and remembered.
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const hashParts = () => {
+  const [path, q] = location.hash.slice(1).split("?");
+  return [path.split("/"), new URLSearchParams(q || "")];
+};
+let relateVer = [hashParts()[1].get("relate"), store.get("aoc:relate"), data.relate].find((x) => SEMVER.test(x ?? ""));
+const byVersion = (x, y) => y.split(".").map(Number).reduce((c, n, i) => c || n - x.split(".").map(Number)[i], 0);
+function renderVersions(list) {
+  $("ver").innerHTML = [...new Set([...list, data.relate, relateVer])].sort(byVersion)
+    .map((x) => `<option value="${x}">v${x}${x === data.relate ? " (bundled)" : ""}</option>`).join("");
+  $("ver").value = relateVer;
+}
+renderVersions([]);
+fetch("https://registry.npmjs.org/@relate/relate-wasm").then((r) => r.json())
+  // 0.x was a placeholder package, not an engine
+  .then((j) => renderVersions(Object.keys(j.versions ?? {}).filter((x) => SEMVER.test(x) && +x.split(".")[0] >= 1)))
+  .catch(() => {});
+function setRelate(x) {
+  if (!SEMVER.test(x ?? "") || x === relateVer) return;
+  relateVer = x; $("ver").value = x;
+  store.set("aoc:relate", x === data.relate ? null : x);
+  if (cur) setHash();
+  setStatus(`loading Relate ${x}…`);
+  startWorker();
+}
+$("ver").onchange = () => setRelate($("ver").value);
 // every Advent of Code year (2015 on): 25 days a year until 2024, 12 from 2025
 const FIRST_YEAR = 2015;
 const solvedYears = [...new Set(data.days.map((d) => d.year))].sort((a, b) => b - a);
@@ -83,9 +110,9 @@ function table(env, max = 25) {
 function startWorker() {
   worker?.terminate();
   engineReady = false;
-  worker = new Worker(`worker.js?v=${data.build ?? ""}`, { type: "module" });
+  worker = new Worker(`worker.js?v=${data.build ?? ""}&relate=${relateVer}&bundled=${data.relate}`, { type: "module" });
   worker.onmessage = onWorker;
-  worker.onerror = (e) => setStatus("engine error: " + (e.message || "failed to load"), true);
+  worker.onerror = (e) => setStatus(`engine error (Relate ${relateVer}): ` + (e.message || "failed to load"), true);
   // warm-up: the first message waits on WASM init
   pending.set(0, () => { engineReady = true; if (/^loading|^engine/.test($("status").textContent)) setStatus("ready"); });
   worker.postMessage({ type: "query", id: 0, query: "RETURN 1" });
@@ -98,6 +125,7 @@ const query = (q, params) => new Promise((res) => { const id = qid++; pending.se
 let t0 = 0, runPreview = [];
 function onWorker({ data: m }) {
   if (m.type === "previews") { allPreviews = m.names; return; }
+  if (m.type === "loadError") { engineReady = false; setStatus(m.error, true); return; }
   if (m.type === "queryResult") { const cb = pending.get(m.id); pending.delete(m.id); cb?.(m.env); return; }
   if (m.type === "start") { markStmt(m.i, "run"); setStatus(`running statement ${m.i + 1}/${runStmts.length}…`); return; }
   if (m.type === "result") { showResult(m.i, m.env); return; }
@@ -136,7 +164,8 @@ function finish(err, bad) {
   running = false; $("run").disabled = false; $("stop").disabled = true;
   const secs = ((performance.now() - t0) / 1000).toFixed(2);
   const pv = runPreview.length ? ` · previews: ${explore ? "all" : runPreview.join(", ")}` : "";
-  setStatus(err ? `stopped: ${err}`.slice(0, 120) : `done in ${secs}s${pv}`, bad);
+  const rv = relateVer !== data.relate ? ` · Relate ${relateVer}` : "";
+  setStatus(err ? `stopped: ${err}`.slice(0, 160) : `done in ${secs}s${pv}${rv}`, bad);
   if (!$("graphTab").hidden) drawGraph();
 }
 const stmtEl = (i) => $("s" + i);
@@ -551,7 +580,10 @@ window.addEventListener("message", (e) => {
 });
 
 // ---------- exploratory mode ----------
-function setHash() { history.replaceState(null, "", `#${cur.year}/${cur.day}${variant ? "/" + variant : ""}`); }
+function setHash() {
+  history.replaceState(null, "", `#${cur.year}/${cur.day}${variant ? "/" + variant : ""}`
+    + (relateVer !== data.relate ? `?relate=${relateVer}` : ""));
+}
 function renderVariants() {
   const vs = cur.variants || [];
   $("variant").hidden = !explore || !vs.length;
@@ -580,13 +612,14 @@ $("variant").onchange = () => setVariant($("variant").value);
 $("moreVariants").onclick = () => setExplore(true);
 
 // ---------- boot ----------
-const [hy, hd, hv] = location.hash.slice(1).split("/");
+const [[hy, hd, hv]] = hashParts();
 if (hv) explore = true;  // a link to a variant opens exploratory mode
 setExplore(explore);
 select(+hy || solvedYears[0] || lastYear, +hd || 1, hv ? decodeURIComponent(hv) : null);
-// the bookmarklet reuses an open tab by changing its hash: follow it
+// the bookmarklet reuses an open tab by changing its hash: follow it (and a ?relate= version in it)
 window.addEventListener("hashchange", () => {
-  const [y, d, v] = location.hash.slice(1).split("/");
+  const [[y, d, v], q] = hashParts();
+  if (q.get("relate")) setRelate(q.get("relate"));
   if (+y !== cur.year || +d !== cur.day || (v ? decodeURIComponent(v) : null) !== variant) select(+y, +d, v ? decodeURIComponent(v) : null);
 });
 startWorker();

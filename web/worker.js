@@ -1,26 +1,39 @@
 // Runs Relate (WASM) off the page thread. One fresh in-memory graph per run.
-// the page starts this worker as worker.js?v=<build>: load the engine with the same key, so a cached
-// engine from an older build is never paired with this one
+// The page starts this worker as worker.js?v=<build>&relate=<version>&bundled=<version>.
+// - The bundled version (vendor/relate-wasm, built with the page) is loaded with the build key, so a cached
+//   engine from an older build is never paired with this one.
+// - Any other version comes from the npm package @relate/relate-wasm on jsDelivr (versioned URLs never change).
 // (dynamic imports behind `ready`, so onmessage below is set at once and no early message is lost)
-const v = self.location.search;
+const qs = new URLSearchParams(self.location.search);
+const bundled = qs.get("bundled");
+const version = /^\d+\.\d+\.\d+$/.test(qs.get("relate") ?? "") ? qs.get("relate") : bundled;
+const local = !version || version === bundled;
+const base = local ? "./vendor/relate-wasm/" : `https://cdn.jsdelivr.net/npm/@relate/relate-wasm@${version}/`;
+const v = local ? `?v=${qs.get("v") ?? ""}` : "";
 let RelateDb, isWasmTrap;
+// before 1.5.0 the constructor has no preview argument (and ignores one): runs asking for previews are refused
+let previewArg = true;
 
 let db = null;
 // preview features this engine can turn on: it lists them when asked for an unknown one,
 // and the ones it can't open here (e.g. vortex-store, not compiled into the WASM build) are left out
 let previews = [];
-const ready = Promise.all([import(`./vendor/relate-wasm/relate.js${v}`), import(`./vendor/relate-wasm/trap.js${v}`)])
+const ready = Promise.all([import(`${base}relate.js${v}`), import(`${base}trap.js${v}`)])
   .then(([engine, trap]) => {
     RelateDb = engine.RelateDb; isWasmTrap = trap.isWasmTrap;
-    return engine.default({ module_or_path: `./vendor/relate-wasm/relate_bg.wasm${v}` });
+    previewArg = RelateDb.length >= 2;
+    return engine.default({ module_or_path: `${base}relate_bg.wasm${v}` });
   })
   .then(() => {
   db = new RelateDb();
+  if (!previewArg) return;
   try { new RelateDb(false, "?"); } catch (e) {
     const names = (String(e?.message ?? e).match(/known features: ([^)]*)\)/) || [])[1]?.split(", ") ?? [];
     previews = names.filter((n) => { try { new RelateDb(false, n).free(); return true; } catch { return false; } });
   }
 });
+ready.catch((e) => self.postMessage({ type: "loadError", error: `could not load Relate ${version}`
+  + (local ? "" : " from cdn.jsdelivr.net") + `: ${e?.message ?? e}` }));
 
 // Keep integers above 2^53 exact (AoC answers can be big).
 const parse = (s) =>
@@ -30,9 +43,14 @@ const parse = (s) =>
       : v);
 
 self.onmessage = async ({ data: msg }) => {
-  await ready;
-  if (msg.type === "previews") { self.postMessage({ type: "previews", names: previews }); return; }
+  try { await ready; } catch { return; }  // loadError was posted
+  if (msg.type === "previews") { self.postMessage({ type: "previews", names: previews, previewArg }); return; }
   if (msg.type === "run") {
+    if (msg.preview && !previewArg) {
+      self.postMessage({ type: "fatal", i: -1, error: `this code needs Relate preview features (${msg.preview}): `
+        + `Relate ${version} has none in the browser build; pick 1.5.0 or later` });
+      return;
+    }
     db?.free();
     try { db = new RelateDb(false, msg.preview || null); }
     catch (err) {

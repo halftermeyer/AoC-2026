@@ -52,6 +52,8 @@ uv run tools/check_all.py 2025         # every day, both engines, against the an
 - see each statement's rows, the graph the run left behind (laid out by layer when nodes have a `layer`),
   and query it;
 - 2025 day 11: pick the stopovers by clicking devices in the graph, with a live check of each set;
+- pick the **Relate version** next to the title: the bundled one, or any published `@relate/relate-wasm`
+  (loaded from jsDelivr), to see what each release fixed or broke (`#2026/5?relate=1.3.0` links to one);
 - **Explore** mode: the days' exploratory variants and Relate's preview features (a link like `#2026/2/local-callables`
   opens a variant directly).
 
