@@ -22,8 +22,8 @@ MATCH (x:Light {id: toInteger(split(line, '-')[0])}), (y:Light {id: toInteger(b)
 MERGE (x)-[:WIRE]-(y);
 
 // one ring per round; the loop stops (1 / 0, rolled back) once a single light is alive.
-// The ring is collected before anything is removed: Relate evaluates a statement in batches of 1,024 rows, so a
-// plain MATCH ... REMOVE over all lights would let a later batch see this round's removals and peel too deep.
+// The ring is collected before anything is removed, so a round only ever sees the previous rounds' removals (a plain
+// MATCH ... REMOVE gives the same rings on Relate 1.5.0 too; collecting first just makes the round explicit).
 CYPHER 25
 UNWIND range(1, 1_000_000) AS round
 CALL (round) {
