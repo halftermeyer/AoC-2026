@@ -11,7 +11,7 @@ Probed 2026-12-06 (native, with and without the preview, to tell "unknown functi
 | preview | syntax | example | used in |
 |---|---|---|---|
 | `local-callables` | `DEFINE FUNCTION f(a, b) { ... RETURN x AS r LIMIT 1 }` (also `DEFINE PROCEDURE`) | body = one value (LIMIT 1 or an aggregate); no recursion; scope = its statement; may call a function defined before it. Each call costs ~6 us and 2 of the 1,000,000 nested evaluations (FEEDBACK 3.11) | 2026 d2, d4, d5, d6 |
-| `coll-zip` | `coll.zip(list1, list2)` | `coll.zip([1, 2, 3], ['a', 'b', 'c'])` = `[[1, 'a'], [2, 'b'], [3, 'c']]` | |
+| `coll-zip` | `coll.zip(list1, list2)` | `coll.zip([1, 2, 3], ['a', 'b', 'c'])` = `[[1, 'a'], [2, 'b'], [3, 'c']]` | 2026 d7 |
 | `path-construction` | `PATH[n1, r1, n2, ...]` | `MATCH (a)-[r]->(b) RETURN length(PATH[a, r, b])` = 1 (without the preview: "preview feature 'path-construction' is not enabled") | |
 | `path-concatenation` | `p || q` | joins two paths when the last node of `p` is the first node of `q` (otherwise a clear error); `p + q` stays a type error | |
 | `gql-stddev-aliases` | `stddev_samp(x)`, `stddev_pop(x)` | GQL names for `stDev` / `stDevP` | |
