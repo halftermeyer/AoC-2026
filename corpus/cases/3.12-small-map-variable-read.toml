@@ -1,0 +1,16 @@
+id = "3.12-small-map-variable-read"
+title = "Reading a key of a small map held in a variable is ~12x slower on Relate 1.6.0 (maps up to ~17 entries)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#312-relate-160-reading-a-key-of-a-small-map-held-in-a-variable-is-12x-slower"
+owner = "relate"
+kind = "perf"
+query = """WITH {k0: 0, k1: 1, k2: 2, k3: 3, k4: 4, k5: 5, k6: 6, k7: 7, k8: 8, k9: 9, k10: 10, k11: 11, k12: 12, k13: 13, k14: 14, k15: 15} AS m
+RETURN reduce(t = 0, x IN range(1, 1000000) | t + m.k1) AS s"""
+
+[expect]
+rows = [{ s = 1000000 }]
+max_seconds = 0.5  # Relate 1.5.0: 0.16 s; the same map as a parameter ($m.k1) or with 100 keys: 0.15-0.17 s on 1.6.0
+
+[known]  # Relate 1.5.0, run 2026-12-08
+native = "PASS"
+wasm = "PASS"
+note = "Relate 1.6.0: ~2 s native and WASM (2 us per read, growing with the number of keys up to ~17; 100+ keys fast)"
