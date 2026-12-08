@@ -1,0 +1,17 @@
+id = "5.6-path-variable-hides-path-constructor"
+title = "PATH[...] (preview path-construction) fails when any variable named path is in scope"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#56-preview-path-construction-path-fails-whenever-a-variable-named-path-is-in-scope"
+owner = "relate"
+kind = "result"
+preview = "path-construction"
+setup = ["CREATE (:N {i: 3})-[:C]->(:N {i: 2})"]
+query = """MATCH path = (a:N {i: 3})-[:C]->()
+RETURN length(path) AS l, length(PATH[a]) AS l0"""
+
+[expect]
+rows = [{ l = 1, l0 = 0 }]  # the same query with the variable renamed (p) gives this on Relate; Neo4j has no PATH[...]
+
+[known]  # Relate 1.5.0, run 2026-12-08
+native = "ERROR"
+wasm = "ERROR"
+note = "syntax error: UndefinedVariable: variable 'PATH' not defined (also with reduce(path = ...), [path IN ...], WITH x AS path; any case)"
