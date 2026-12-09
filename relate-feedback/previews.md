@@ -15,15 +15,20 @@ Probed 2026-12-06 (native, with and without the preview, to tell "unknown functi
 | `path-construction` | `PATH[n1, r1, n2, ...]` | `MATCH (a)-[r]->(b) RETURN length(PATH[a, r, b])` = 1 (without the preview: "preview feature 'path-construction' is not enabled"); `PATH[a]` is a path of length 0. Fails if a variable named `path` is in scope (FEEDBACK 5.6) | 2026 d8 |
 | `path-concatenation` | `p || q` | joins two paths when the last node of `p` is the first node of `q` (otherwise a clear error); `p + q` stays a type error; works inside `reduce` with a pattern comprehension: `head([(x)-[r]->(y) | walk || PATH[x, r, y]])` | 2026 d8 |
 | `gql-stddev-aliases` | `stddev_samp(x)`, `stddev_pop(x)` | GQL names for `stDev` / `stDevP` | |
+| `coll-has` | `coll.hasAnyOf(list, values)`, `coll.hasAllOf`, `coll.hasNoneOf` | `coll.hasAnyOf([1, 2, 3], [5, 2])` = true (source: ADR-0497; `coll.has` itself does not exist) | 2026 d9 |
+| `mixed-label-syntax` | colon conjunction and GQL symbols mixed across label expressions of one clause | `MATCH (n:A:B)-[]-(m) WHERE m:(A&B)\|C` (inside one expression, `(n:A:B\|C)`, stays an error; source: ADR-0456) | 2026 d9 |
+| `chronological-comparisons` | `a IS [NOT] BEFORE \| AFTER \| SAME INSTANT \| SAME REPRESENTATION b` | `datetime('2026-12-07T01:00+01:00') IS SAME INSTANT datetime('2026-12-07T00:00Z')` = true, `IS SAME REPRESENTATION` false (source: ADR-0467, parser is_predicate.rs) | |
+| `cypher-annotations` | `@name(params)` directly before a clause, parsed and discarded | `@hint(mode: 'fast') MATCH (n) RETURN count(n)`; params are literals, two or more must be named (source: parser annotations.rs, CIP-281) | |
 
-## Syntax not found yet
+## Syntax found in Relate's design notes (2026-12-09)
 
-| preview | tried | result |
-|---|---|---|
-| `coll-has` | `coll.has([1, 2, 3], 2)`, `coll.has({a: 1}, 'a')` | "unknown function coll.has()" with the preview on: another name |
-| `chronological-comparisons` | `date('2026-12-06') < datetime('2026-12-07T00:00Z')` | `null` with and without the preview |
-| `mixed-label-syntax` | `(n:N:M\|N)` | "cannot mix colon-conjunction with label expression symbols" even with the preview on |
-| `cypher-annotations` | `/*+ hint */ RETURN 1`, `@annotation RETURN 1` | the comment is ignored either way; with the preview, `@annotation` gives "expected LeftParen": maybe `@name(...)` |
+The four previews above that resisted probing on 2026-12-06 are documented in the Relate repository: the ADRs in
+`docs/adr/` and the parser sources (github.com/relatedb/relate). Our probes had used the wrong names or shapes.
+
+## Relate 1.6.0
+
+1.6.0 keeps only `local-callables`, `ontology`, `mixed-label-syntax`, `coll-zip`, `vortex-store`: the others are
+hidden (not graduated), so `day08.paths` needs 1.5.0.
 
 ## Not relevant to Advent of Code
 

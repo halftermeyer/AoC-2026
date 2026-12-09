@@ -1,0 +1,20 @@
+id = "3.13-foreach-set-quadratic"
+title = "FOREACH (x IN list | SET ...) is quadratic in the list size: 20,000 nodes take 1.3 s native, 3.2 s WASM (Neo4j 0.07 s)"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#313-foreach-x-in-list--set--is-quadratic-in-the-list-size"
+owner = "relate"
+kind = "perf"
+params = { n = 20000 }
+setup = ["UNWIND range(1, $n) AS i CREATE (:T {i: i})"]
+query = """MATCH (t:T)
+WITH collect(t) AS ts
+FOREACH (t IN ts | SET t.j = 1)
+RETURN size(ts) AS n"""
+
+[expect]
+rows = [{ n = 20000 }]
+max_seconds = 0.5  # the same writes as UNWIND ts AS t SET t.j = 1: ~0.04 s on Relate
+
+[known]  # Relate 1.5.0, run 2026-12-09
+native = "SLOW"
+wasm = "SLOW"
+note = "2k: 0.04 s, 4k: 0.14 s, 8k: 0.54 s (x4 per x2); 19k nodes with a list value each: 30 s"
