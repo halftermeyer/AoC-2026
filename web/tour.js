@@ -30,7 +30,12 @@ worker.onmessage = ({ data: m }) => {
   if (!job) return;
   if (m.type === "result") { if (m.env.error) job.error = m.env.error; else job.envs.push(m.env); }
   if (m.type === "fatal") job.error = m.error;
-  if (m.type === "done" || m.type === "fatal") { const j = job; job = null; j.resolve(j); pump(); }
+  if (m.type === "done" || m.type === "fatal") {
+    // `after` reads the graph the run left, before the next run replaces it
+    const j = job;
+    (j.after && !j.error ? j.after().catch((e) => ({ error: String(e) })) : Promise.resolve(null))
+      .then((x) => { j.extra = x; job = null; j.resolve(j); pump(); });
+  }
 };
 let engineError = null;
 const query = (q, params) => new Promise((res) => { const id = qid++; pendingQ.set(id, res); worker.postMessage({ type: "query", id, query: q, params }); });
@@ -40,8 +45,8 @@ function pump() {
   worker.postMessage({ type: "run", statements: job.statements, params: { data: job.input }, paramsLiteral: job.params,
                        continueOnError: false, preview: job.preview });
 }
-const runScript = (code, input, params) => new Promise((resolve) => {
-  queue.push({ statements: splitStatements(code), input, params, preview: headerPreview(code), envs: [], resolve });
+const runScript = (code, input, params, after = null) => new Promise((resolve) => {
+  queue.push({ statements: splitStatements(code), input, params, preview: headerPreview(code), envs: [], resolve, after });
   pump();
 });
 // same rules as aoc.py / app.js
@@ -68,6 +73,35 @@ function answers(day) {
     return { part1, part2, error, secs: (performance.now() - t0) / 1000 };
   })();
   results.set(day, p);
+  return p;
+}
+
+// the graph a day's graph version leaves on the example (at most MAXG nodes are drawn)
+const MAXG = 1500, MAXLONE = 200;
+const graphs = new Map();
+const graphVariant = (day) => byDay.get(day)?.variants.find((v) => v.name === "graph") ?? null;
+function graphOf(day) {
+  if (graphs.has(day)) return graphs.get(day);
+  const d = byDay.get(day), g = graphVariant(day);
+  if (!g) return null;
+  const params = headerParams(g.code, "example-params") ?? headerParams(d.code, "example-params");
+  const p = runScript(g.code, d.example, params, async () => {
+    // nodes with relationships first; at most MAXLONE nodes without any (A* states, unreached values)
+    const ne = await query(`MATCH (n) WHERE EXISTS { (n)--() } RETURN n LIMIT ${MAXG}`);
+    if (ne.error) return { error: ne.error };
+    const lone = await query(`MATCH (n) WHERE NOT EXISTS { (n)--() } RETURN n LIMIT ${Math.min(MAXLONE, MAXG - ne.rows.length)}`);
+    ne.rows.push(...(lone.rows ?? []));
+    const ids = ne.rows.map((r) => r.n.id);
+    const re = await query("MATCH (a)-[r]->(b) WHERE id(a) IN $ids AND id(b) IN $ids RETURN r LIMIT 6000", { ids });
+    const nc = await query("MATCH (n) RETURN count(n) AS c");
+    const rc = await query("MATCH ()-[r]->() RETURN count(r) AS c");
+    return {
+      nodes: ne.rows.map((r) => ({ id: r.n.id, label: (r.n.labels ?? []).join(":") || "(no label)" })),
+      rels: (re.rows ?? []).map((r) => ({ a: r.r.start_node, b: r.r.end_node, type: r.r.type })),
+      nodeTotal: nc.rows?.[0]?.c ?? 0, relTotal: rc.rows?.[0]?.c ?? 0, error: re.error,
+    };
+  }).then((j) => (j.error ? { error: j.error } : j.extra ?? { error: "no graph" }));
+  graphs.set(day, p);
   return p;
 }
 
@@ -133,6 +167,7 @@ async function renderXray() {
   if (st.kind !== "day") {
     const q = st.kind === "intro" ? introQuery : outroQuery;
     $("chips").innerHTML = "";
+    $("ginfo").hidden = true;
     $("code").innerHTML = highlight(q);
     setRes([]);
     setLive("run", "running…");
@@ -156,6 +191,7 @@ async function renderXray() {
   $("code").innerHTML = highlight(partStatement(v.code, 1));
   $("code").scrollTop = 0;
   setRes([["…", "part 1"], ["…", "part 2"]], true);
+  $("ginfo").hidden = true;
   if (engineError) { setLive("err", engineError); return; }
   setLive("run", "running the main solution on the example…");
   const a = await answers(st.day);
@@ -164,9 +200,27 @@ async function renderXray() {
   const two = d.example2 != null;
   setRes([[fmt(a.part1), two ? "part 1 · example 1" : "part 1"], [fmt(a.part2), two ? "part 2 · example 2" : "part 2"]]);
   setLive("ok", `Live from Relate ${data.relate} (WebAssembly) · main solution on the puzzle's example${d.example2 != null ? "s" : ""} · ${a.secs.toFixed(2)} s`);
+  // the graph version's graph, drawn in place of the ornament
+  if (graphVariant(st.day)) {
+    $("ginfo").hidden = false;
+    $("ginfo").innerHTML = `<span class="gl">building the graph with day${num(st.day)}.graph.cypher…</span>`;
+    const g = await graphOf(st.day);
+    if (token !== xrayToken) return;
+    if (g.error) $("ginfo").innerHTML = `<span class="gl">the graph version stopped: ${esc(g.error.slice(0, 120))}</span>`;
+    else { showGraph(st.day, g); renderLegend(st.day, g); }
+  }
   // warm the next day's run while this one is read
   const nx = steps[cur + 1];
   if (nx?.kind === "day") answers(nx.day);
+}
+function renderLegend(day, g) {
+  const counts = new Map(); for (const n of g.nodes) counts.set(n.label, (counts.get(n.label) ?? 0) + 1);
+  const types = new Map(); for (const r of g.rels) types.set(r.type, (types.get(r.type) ?? 0) + 1);
+  const part = g.nodeTotal > g.nodes.length ? `${g.nodes.length.toLocaleString("en-US")} drawn of ` : "";
+  $("ginfo").innerHTML = `<span class="gl">On the tree: the graph <b>day${num(day)}.graph.cypher</b> leaves on the example,
+    ${part}${g.nodeTotal.toLocaleString("en-US")} nodes and ${g.relTotal.toLocaleString("en-US")} relationships</span>
+    <span class="lg">${[...counts].map(([l, c]) => `<span><i style="background:${labelColor(day, l)}"></i>:${esc(l)} ${c.toLocaleString("en-US")}</span>`).join("")}
+    ${[...types].map(([t, c]) => `<span><i class="rel" style="background:${typeColor(day, t)}"></i>${esc(t)} ${c.toLocaleString("en-US")}</span>`).join("")}</span>`;
 }
 function setRes(items, wait = false) {
   $("res").innerHTML = items.map(([v, u]) => `<div><div class="n${wait ? " wait" : ""}">${esc(v)}</div><div class="u">${esc(u)}</div></div>`).join("");
@@ -359,6 +413,7 @@ function frame(now) {
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const t = now / 1000;
   const focusDay = steps[cur].kind === "day" ? steps[cur].day : null;
+  const gf = G ? G.fade : 0;   // how far the day's ornament has turned into its real graph
 
   ctx.globalCompositeOperation = "lighter";
   // far stars
@@ -373,7 +428,8 @@ function frame(now) {
   for (const [a, b, color, alpha, garland] of edges) {
     const p = nodes[a].s, q = nodes[b].s; if (!p || !q) continue;
     const dim = focusDay && !garland && nodes[a].hub !== focusDay && nodeDay(a) !== focusDay ? 0.55 : 1;
-    ctx.globalAlpha = alpha * dim * Math.min(1, 700 / p.d);
+    const own = gf && !garland && nodeDay(a) === G.day ? 1 - gf : 1;
+    ctx.globalAlpha = alpha * dim * own * Math.min(1, 700 / p.d);
     ctx.strokeStyle = color;
     if (garland) { ctx.lineWidth = 1.6; ctx.setLineDash([2, 5]); }
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
@@ -388,11 +444,14 @@ function frame(now) {
     if (n.hub) size *= 1 + 0.12 * Math.sin(t * 2 + n.hub);
     if (n.star) size *= 1 + 0.15 * Math.sin(t * 3);
     if (focusDay && nodeDay(i) !== focusDay && !n.star) alpha *= 0.6;
+    if (gf && nodeDay(i) === G.day && !n.star) alpha *= 1 - gf * (n.hub ? 0.75 : 1);
+    if (alpha < 0.01) continue;
     ctx.globalAlpha = alpha;
     const g = sprite(n.color);
     const s = Math.max(2, size * 3.2);
     ctx.drawImage(g, q.x - s / 2, q.y - s / 2, s, s);
   }
+  drawGraph(cy, sy, cp, sp, f, focusDay);
   // the star, the focused ornament's halo, the labels
   ctx.globalCompositeOperation = "source-over";
   const sq = nodes[star].s;
@@ -425,6 +484,115 @@ function frame(now) {
   tickTimer(now);
   requestAnimationFrame(frame);
 }
+// ---------- the graph version's graph, laid out in 3D around the day's ornament ----------
+const GCOLORS = ["#8fd8ff", "#ffd36b", "#ff4d5e", "#4fe39a", "#ff8ad8", "#b9a6ff", "#ffa24d", "#ffffff"];
+const keyLists = new Map();
+const colorFrom = (kind, day, k, shift) => {
+  const id = `${kind}${day}`; if (!keyLists.has(id)) keyLists.set(id, []);
+  const l = keyLists.get(id); if (!l.includes(k)) l.push(k);
+  return GCOLORS[(l.indexOf(k) + shift) % GCOLORS.length];
+};
+const labelColor = (day, l) => colorFrom("n", day, l, 0);
+const typeColor = (day, t) => colorFrom("r", day, t, 3);
+const GR = 58;          // radius of the drawn graph, in world units (the halo is ~62)
+let G = null;           // { day, n, x, y, z, vx, vy, vz, color, edges, ecolor, iter, scale, fade }
+function showGraph(day, g) {
+  if (G?.day === day) return;
+  const n = g.nodes.length, idx = new Map(g.nodes.map((v, i) => [v.id, i]));
+  const x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const o = sphere(Math.cbrt(n) * 1.2); x[i] = o[0]; y[i] = o[1]; z[i] = o[2]; }
+  const edges = g.rels.map((r) => [idx.get(r.a), idx.get(r.b)]).filter(([a, b]) => a != null && b != null && a !== b);
+  G = { day, n, x, y, z, vx: new Float32Array(n), vy: new Float32Array(n), vz: new Float32Array(n),
+        color: g.nodes.map((v) => labelColor(day, v.label)), edges,
+        ecolor: g.rels.filter((r) => idx.has(r.a) && idx.has(r.b) && r.a !== r.b).map((r) => typeColor(day, r.type)),
+        iter: 0, scale: 1, fade: 0, size: Math.min(4, Math.max(0.9, 4.2 - Math.log10(n + 1) * 1.25)) };
+  // nodes without relationships carry no structure: they sit on a faint shell around the graph
+  G.lone = new Uint8Array(n).fill(1);
+  for (const [a, b] of edges) { G.lone[a] = 0; G.lone[b] = 0; }
+  const ls = [...G.lone.keys()].filter((i) => G.lone[i]);
+  G.shell = new Map(ls.map((i, k) => {
+    const u = 1 - (2 * (k + 0.5)) / ls.length, r = Math.sqrt(1 - u * u), a = k * 2.39996;
+    return [i, [r * Math.cos(a), u, r * Math.sin(a)]];
+  }));
+  G.linked = n - ls.length;
+  // most of the layout up front (frames may be throttled), the rest settles on screen
+  for (let k = 0; k < 250; k++) layoutStep();
+}
+// force layout: springs on relationships, repulsion between nearby nodes (spatial hash), a pull to the centre
+function layoutStep() {
+  const { n, x, y, z, vx, vy, vz, edges } = G;
+  const cell = 2, grid = new Map(), key = (a, b, c) => `${a},${b},${c}`;
+  const lone = G.lone ?? new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (lone[i]) continue;
+    const k = key(Math.floor(x[i] / cell), Math.floor(y[i] / cell), Math.floor(z[i] / cell));
+    (grid.get(k) ?? grid.set(k, []).get(k)).push(i);
+  }
+  for (let i = 0; i < n; i++) {
+    if (lone[i]) continue;
+    const cx = Math.floor(x[i] / cell), cy = Math.floor(y[i] / cell), cz = Math.floor(z[i] / cell);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const l = grid.get(key(cx + a, cy + b, cz + c)); if (!l) continue;
+      for (const j of l) {
+        if (j <= i) continue;
+        const dx = x[i] - x[j], dy = y[i] - y[j], dz = z[i] - z[j], d2 = dx * dx + dy * dy + dz * dz + 0.01;
+        if (d2 > 4) continue;
+        const fr = 0.06 / d2;
+        vx[i] += dx * fr; vy[i] += dy * fr; vz[i] += dz * fr; vx[j] -= dx * fr; vy[j] -= dy * fr; vz[j] -= dz * fr;
+      }
+    }
+  }
+  for (const [a, b] of edges) {
+    const dx = x[b] - x[a], dy = y[b] - y[a], dz = z[b] - z[a], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+    const fs = (d - 1) * 0.06 / d;
+    vx[a] += dx * fs; vy[a] += dy * fs; vz[a] += dz * fs; vx[b] -= dx * fs; vy[b] -= dy * fs; vz[b] -= dz * fs;
+  }
+  const cool = Math.max(0.15, 1 - G.iter / 500);
+  for (let i = 0; i < n; i++) {
+    if (lone[i]) continue;
+    vx[i] -= x[i] * 0.004; vy[i] -= y[i] * 0.004; vz[i] -= z[i] * 0.004;
+    vx[i] *= 0.6; vy[i] *= 0.6; vz[i] *= 0.6;
+    x[i] += vx[i] * cool; y[i] += vy[i] * cool; z[i] += vz[i] * cool;
+  }
+  G.iter++;
+}
+function drawGraph(cy, sy, cp, sp, f, focusDay) {
+  if (!G) return;
+  G.fade += ((G.day === focusDay ? 1 : 0) - G.fade) * 0.06;
+  if (G.fade < 0.01) return;
+  if (G.iter < 600) for (let k = 0; k < (G.n > 800 ? 1 : 2); k++) layoutStep();
+  const hub = nodes[hubs[G.day - 1].i].p;
+  // keep the drawing GR wide: scale by the mean distance from the centroid
+  let mx = 0, my = 0, mz = 0;
+  const m = G.linked || 1;
+  for (let i = 0; i < G.n; i++) if (!G.lone[i]) { mx += G.x[i]; my += G.y[i]; mz += G.z[i]; }
+  mx /= m; my /= m; mz /= m;
+  let r = 0;
+  for (let i = 0; i < G.n; i++) if (!G.lone[i]) r += Math.hypot(G.x[i] - mx, G.y[i] - my, G.z[i] - mz);
+  r = (r / m) * 1.7 || 1;
+  G.scale += (GR / r - G.scale) * 0.2;
+  const pts = new Array(G.n);
+  const shellR = G.linked ? GR * 1.25 : GR;
+  for (let i = 0; i < G.n; i++) {
+    const o = G.shell.get(i);
+    pts[i] = project(o ? [hub[0] + o[0] * shellR, hub[1] + o[1] * shellR, hub[2] + o[2] * shellR]
+      : [hub[0] + (G.x[i] - mx) * G.scale, hub[1] + (G.y[i] - my) * G.scale, hub[2] + (G.z[i] - mz) * G.scale], cy, sy, cp, sp, f);
+  }
+  ctx.lineWidth = 1;
+  G.edges.forEach(([a, b], k) => {
+    const p = pts[a], q = pts[b]; if (!p || !q) return;
+    ctx.globalAlpha = 0.4 * G.fade; ctx.strokeStyle = G.ecolor[k];
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+  });
+  for (let i = 0; i < G.n; i++) {
+    const q = pts[i]; if (!q) continue;
+    const lone = G.lone[i] && G.linked;
+    const s = Math.max(3, G.size * q.k * 2.4 * 3.2 * (lone ? 0.6 : 1));
+    ctx.globalAlpha = (lone ? 0.35 : 0.95) * G.fade;
+    ctx.drawImage(sprite(G.color[i]), q.x - s / 2, q.y - s / 2, s, s);
+  }
+}
+
 // which day a node belongs to (hubs and their bursts are added in day order)
 const dayOfNode = new Int16Array(nodes.length);
 { let d = 0; nodes.forEach((n, i) => { if (n.hub) d = n.hub; if (n.star) d = 0; dayOfNode[i] = n.star ? 0 : d; }); }
