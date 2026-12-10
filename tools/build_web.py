@@ -46,7 +46,7 @@ def bundle():
     # build id: changes whenever the page, the worker, the solutions or the engine change. The page loads
     # worker.js and the engine with ?v=<build>, so a browser never runs a new page with a cached old worker.
     h = hashlib.sha256(RELATE_VERSION.encode() + json.dumps(days, sort_keys=True).encode())
-    for f in ("index.html", "app.js", "worker.js", "cypher-hl.js"):
+    for f in ("index.html", "app.js", "worker.js", "cypher-hl.js", "tour.html", "tour.js", "tour-2026.js"):
         h.update((WEB / f).read_bytes())
     build = h.hexdigest()[:12]
     (WEB / "data.json").write_text(json.dumps({"relate": RELATE_VERSION, "build": build, "days": days}))
