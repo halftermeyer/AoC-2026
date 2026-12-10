@@ -27,7 +27,8 @@ export const days = {
     puzzle: `The journey starts in a dusty shed, where the Elves have listed every part number they found, one per
       line. Part 1 multiplies the three numbers that come up most often; part 2 the three that come up least.`,
     cypher: `A warm-up for any query language: group by part number, count, order, keep three, and multiply them
-      with a reduce.`,
+      with a reduce. The graph variant makes every line a find pointing at its part, so how common a part is becomes
+      its number of incoming relationships.`,
   },
   2: {
     tagline: "Go round the colour wheel, only forwards.",
@@ -37,7 +38,8 @@ export const days = {
       possible.`,
     cypher: `One reduce over the characters, carrying the dial's position. Part 2 is greedy: always take the
       furthest colour still available. That is a nested head([...]) that picks the move and updates the stock of
-      colours left.`,
+      colours left. The graph variant reads every move's cost off a ring of six colours as shortest paths, then lets a
+      dial walk the longest steps, one colour per round.`,
   },
   3: {
     tagline: "Find the squares hidden in the fog.",
