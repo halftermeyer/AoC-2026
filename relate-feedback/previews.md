@@ -18,7 +18,7 @@ Probed 2026-12-06 (native, with and without the preview, to tell "unknown functi
 | `coll-has` | `coll.hasAnyOf(list, values)`, `coll.hasAllOf`, `coll.hasNoneOf` | `coll.hasAnyOf([1, 2, 3], [5, 2])` = true (source: ADR-0497; `coll.has` itself does not exist) | 2026 d9 |
 | `mixed-label-syntax` | colon conjunction and GQL symbols mixed across label expressions of one clause | `MATCH (n:A:B)-[]-(m) WHERE m:(A&B)\|C` (inside one expression, `(n:A:B\|C)`, stays an error; source: ADR-0456) | 2026 d9 |
 | `chronological-comparisons` | `a IS [NOT] BEFORE \| AFTER \| SAME INSTANT \| SAME REPRESENTATION b` | `datetime('2026-12-07T01:00+01:00') IS SAME INSTANT datetime('2026-12-07T00:00Z')` = true, `IS SAME REPRESENTATION` false (source: ADR-0467, parser is_predicate.rs) | |
-| `cypher-annotations` | `@name(params)` directly before a clause, parsed and discarded | `@hint(mode: 'fast') MATCH (n) RETURN count(n)`; params are literals, two or more must be named (source: parser annotations.rs, CIP-281) | |
+| `cypher-annotations` | `@name(params)` directly before a clause, parsed and discarded | `@hint(mode: 'fast') MATCH (n) RETURN count(n)`; params are literals, two or more must be named (source: parser annotations.rs, CIP-281). Works before any clause, inside `CALL { }` and `COUNT { }`, before a `CALL ... IN TRANSACTIONS` and before `CREATE INDEX`; one annotation per clause (`@a @b` is an error); not before `ORDER BY` / `SKIP` (clear error). Without the preview: "unexpected character: @", not "preview not enabled" | 2026 d10 |
 
 ## Syntax found in Relate's design notes (2026-12-09)
 
