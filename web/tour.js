@@ -96,8 +96,9 @@ function graphOf(day) {
     const nc = await query("MATCH (n) RETURN count(n) AS c");
     const rc = await query("MATCH ()-[r]->() RETURN count(r) AS c");
     return {
-      nodes: ne.rows.map((r) => ({ id: r.n.id, label: (r.n.labels ?? []).join(":") || "(no label)" })),
-      rels: (re.rows ?? []).map((r) => ({ a: r.r.start_node, b: r.r.end_node, type: r.r.type })),
+      nodes: ne.rows.map((r) => ({ id: r.n.id, labels: r.n.labels ?? [], label: (r.n.labels ?? []).join(":") || "(no label)",
+                                   props: r.n.properties ?? {} })),
+      rels: (re.rows ?? []).map((r) => ({ id: r.r.id, a: r.r.start_node, b: r.r.end_node, type: r.r.type, props: r.r.properties ?? {} })),
       nodeTotal: nc.rows?.[0]?.c ?? 0, relTotal: rc.rows?.[0]?.c ?? 0, error: re.error,
     };
   }).then((j) => (j.error ? { error: j.error } : j.extra ?? { error: "no graph" }));
@@ -245,6 +246,7 @@ function renderSegs() {
 }
 $("segs").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) go(+b.dataset.i); });
 function go(i) {
+  sel = null; hover = null; renderInspector();
   cur = (i + steps.length) % steps.length;
   stepStart = performance.now(); if (paused) pausedAt = stepStart;
   renderStep(); focusCamera();
@@ -265,7 +267,8 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") go(cur + 1);
   else if (e.key === "ArrowLeft") go(cur - 1);
   else if (e.key === " ") { e.preventDefault(); pause(); }
-  else if (e.key === "Escape") location.href = "./";
+  else if (e.key === "x" || e.key === "X") setXray();
+  else if (e.key === "Escape") { if (sel) { sel = null; renderInspector(); } else if (xray) setXray(false); else location.href = "./"; }
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
 $("pause").textContent = paused ? "Play" : "Pause";
@@ -352,7 +355,7 @@ function focusCamera() {
   const st = steps[cur];
   if (st.kind === "day") {
     const h = nodes[hubs[st.day - 1].i];
-    want.t = [...h.p]; want.dist = 430;
+    want.t = [...h.p]; want.dist = xray ? 250 : 430;
     want.cx = mobile() ? 0.5 : 0.52; want.cy = mobile() ? 0.3 : 0.42;
     // turn the tree so the day's ornament faces us
     const a = Math.atan2(h.p[2], h.p[0]);
@@ -368,7 +371,12 @@ const nearestAngle = (from, to) => to + Math.round((from - to) / (2 * Math.PI)) 
 let drag = null;
 canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging"); });
 canvas.addEventListener("pointermove", (e) => {
-  if (!drag) return;
+  if (!drag) {
+    hover = hitTest(e.clientX, e.clientY);
+    canvas.style.cursor = hover ? "pointer" : "";
+    showTip(e.clientX, e.clientY);
+    return;
+  }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
   want.yaw += dx * 0.006; want.pitch = Math.max(-1.2, Math.min(1.2, want.pitch + dy * 0.004));
@@ -376,13 +384,18 @@ canvas.addEventListener("pointermove", (e) => {
 });
 canvas.addEventListener("pointerup", (e) => {
   canvas.classList.remove("dragging");
-  if (drag && drag.moved < 6) {
+  const hit = drag && drag.moved < 6 ? hitTest(e.clientX, e.clientY) : null;
+  if (hit) {
+    sel = hit; pause(true); renderInspector(); $("tip").hidden = true;
+  } else if (drag && drag.moved < 6) {
+    if (sel) { sel = null; renderInspector(); }
     let best = null, bd = 34;
     for (const h of hubs) { const s = nodes[h.i].s; if (s && nodes[h.i].lit) { const dd = Math.hypot(s.x - e.clientX, s.y - e.clientY); if (dd < bd) { bd = dd; best = h.day; } } }
     if (best != null) go(steps.findIndex((s) => s.day === best));
   }
   drag = null;
 });
+canvas.addEventListener("pointerleave", () => { hover = null; $("tip").hidden = true; });
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); want.dist = Math.max(220, Math.min(2200, want.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 
 // snow, in screen space
@@ -429,7 +442,7 @@ function frame(now) {
     const p = nodes[a].s, q = nodes[b].s; if (!p || !q) continue;
     const dim = focusDay && !garland && nodes[a].hub !== focusDay && nodeDay(a) !== focusDay ? 0.55 : 1;
     const own = gf && !garland && nodeDay(a) === G.day ? 1 - gf : 1;
-    ctx.globalAlpha = alpha * dim * own * Math.min(1, 700 / p.d);
+    ctx.globalAlpha = alpha * dim * own * (xray && G?.fade > 0.5 && !garland ? 0.3 : 1) * Math.min(1, 700 / p.d);
     ctx.strokeStyle = color;
     if (garland) { ctx.lineWidth = 1.6; ctx.setLineDash([2, 5]); }
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
@@ -445,6 +458,7 @@ function frame(now) {
     if (n.star) size *= 1 + 0.15 * Math.sin(t * 3);
     if (focusDay && nodeDay(i) !== focusDay && !n.star) alpha *= 0.6;
     if (gf && nodeDay(i) === G.day && !n.star) alpha *= 1 - gf * (n.hub ? 0.75 : 1);
+    if (xray && G?.fade > 0.5 && !n.star) alpha *= 0.3;
     if (alpha < 0.01) continue;
     ctx.globalAlpha = alpha;
     const g = sprite(n.color);
@@ -454,6 +468,7 @@ function frame(now) {
   drawGraph(cy, sy, cp, sp, f, focusDay);
   // the star, the focused ornament's halo, the labels
   ctx.globalCompositeOperation = "source-over";
+  drawGraphOverlay();
   const sq = nodes[star].s;
   if (sq) drawStar(sq.x, sq.y, 16 * sq.k * 2.4 * (1 + 0.08 * Math.sin(t * 3)), t);
   for (const h of hubs) {
@@ -501,12 +516,16 @@ function showGraph(day, g) {
   const n = g.nodes.length, idx = new Map(g.nodes.map((v, i) => [v.id, i]));
   const x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n);
   for (let i = 0; i < n; i++) { const o = sphere(Math.cbrt(n) * 1.2); x[i] = o[0]; y[i] = o[1]; z[i] = o[2]; }
-  const edges = g.rels.map((r) => [idx.get(r.a), idx.get(r.b)]).filter(([a, b]) => a != null && b != null && a !== b);
+  const rels = g.rels.filter((r) => idx.has(r.a) && idx.has(r.b) && r.a !== r.b);
+  const edges = rels.map((r) => [idx.get(r.a), idx.get(r.b)]);
   G = { day, n, x, y, z, vx: new Float32Array(n), vy: new Float32Array(n), vz: new Float32Array(n),
-        color: g.nodes.map((v) => labelColor(day, v.label)), edges,
-        ecolor: g.rels.filter((r) => idx.has(r.a) && idx.has(r.b) && r.a !== r.b).map((r) => typeColor(day, r.type)),
+        color: g.nodes.map((v) => labelColor(day, v.label)), edges, data: g.nodes, rels,
+        ecolor: rels.map((r) => typeColor(day, r.type)), pts: [],
+        adj: Array.from({ length: n }, () => []),
         iter: 0, scale: 1, fade: 0, size: Math.min(4, Math.max(0.9, 4.2 - Math.log10(n + 1) * 1.25)) };
   // nodes without relationships carry no structure: they sit on a faint shell around the graph
+  edges.forEach(([a, b], k) => { G.adj[a].push(k); G.adj[b].push(k); });
+  sel = null; hover = null; renderInspector();
   G.lone = new Uint8Array(n).fill(1);
   for (const [a, b] of edges) { G.lone[a] = 0; G.lone[b] = 0; }
   const ls = [...G.lone.keys()].filter((i) => G.lone[i]);
@@ -578,19 +597,67 @@ function drawGraph(cy, sy, cp, sp, f, focusDay) {
     pts[i] = project(o ? [hub[0] + o[0] * shellR, hub[1] + o[1] * shellR, hub[2] + o[2] * shellR]
       : [hub[0] + (G.x[i] - mx) * G.scale, hub[1] + (G.y[i] - my) * G.scale, hub[2] + (G.z[i] - mz) * G.scale], cy, sy, cp, sp, f);
   }
+  G.pts = pts;
+  // a selected (or hovered) element: it and its neighbourhood stay lit, the rest fades back
+  const lit = litSet();
   ctx.lineWidth = 1;
   G.edges.forEach(([a, b], k) => {
     const p = pts[a], q = pts[b]; if (!p || !q) return;
-    ctx.globalAlpha = 0.4 * G.fade; ctx.strokeStyle = G.ecolor[k];
+    const on = lit ? lit.edges.has(k) : true;
+    ctx.globalAlpha = (lit ? (on ? 0.95 : 0.07) : xray ? 0.6 : 0.4) * G.fade;
+    ctx.strokeStyle = G.ecolor[k]; ctx.lineWidth = lit && on ? 1.8 : 1;
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
   });
+  ctx.lineWidth = 1;
   for (let i = 0; i < G.n; i++) {
     const q = pts[i]; if (!q) continue;
     const lone = G.lone[i] && G.linked;
     const s = Math.max(3, G.size * q.k * 2.4 * 3.2 * (lone ? 0.6 : 1));
-    ctx.globalAlpha = (lone ? 0.35 : 0.95) * G.fade;
+    ctx.globalAlpha = (lit && !lit.nodes.has(i) ? 0.12 : lone ? 0.35 : 0.95) * G.fade;
     ctx.drawImage(sprite(G.color[i]), q.x - s / 2, q.y - s / 2, s, s);
   }
+}
+// the nodes and relationships to keep lit: the selection (else the hovered element) and its neighbours
+function litSet() {
+  const t = sel ?? hover;
+  if (!t || !G) return null;
+  const nodes = new Set(), edges = new Set();
+  if (t.kind === "node") {
+    nodes.add(t.i);
+    for (const k of G.adj[t.i]) { edges.add(k); nodes.add(G.edges[k][0]); nodes.add(G.edges[k][1]); }
+  } else { edges.add(t.k); nodes.add(G.edges[t.k][0]); nodes.add(G.edges[t.k][1]); }
+  return { nodes, edges };
+}
+// X-ray mode and selection marks, drawn over the glow
+function drawGraphOverlay() {
+  if (!G || G.fade < 0.5 || !G.pts.length) return;
+  const pts = G.pts, lit = litSet();
+  ctx.globalAlpha = G.fade;
+  ctx.textAlign = "center"; ctx.lineJoin = "round";
+  const text = (str, x, y, color, font) => {
+    ctx.font = font; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,4,11,.85)";
+    ctx.strokeText(str, x, y); ctx.fillStyle = color; ctx.fillText(str, x, y);
+  };
+  if (xray) {
+    // everything on small graphs; on big ones, the lit neighbourhood only
+    const showNode = (i) => (G.n <= 80 || lit?.nodes.has(i)) && !(G.lone[i] && G.linked && !lit?.nodes.has(i));
+    const showEdge = (k) => (G.edges.length <= 60 && !lit) || lit?.edges.has(k);
+    G.edges.forEach(([a, b], k) => {
+      const p = pts[a], q = pts[b]; if (!p || !q || !showEdge(k)) return;
+      text(G.rels[k].type, (p.x + q.x) / 2, (p.y + q.y) / 2 + 3, G.ecolor[k], `500 9.5px "Fira Code", monospace`);
+    });
+    for (let i = 0; i < G.n; i++) {
+      const q = pts[i]; if (!q || !showNode(i)) continue;
+      text(caption(i), q.x, q.y - 9, "#ffffff", `500 10.5px "Fira Code", monospace`);
+    }
+  }
+  const t = sel ?? hover;
+  if (t?.kind === "node" && pts[t.i]) {
+    const q = pts[t.i];
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = sel ? 2 : 1.2; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 1;
 }
 
 // which day a node belongs to (hubs and their bursts are added in day order)
@@ -625,6 +692,100 @@ function drawGarland() {
   }
   svg.innerHTML = `<path d="${path}" fill="none" stroke="#1e3326" stroke-width="1.5"/>${bulbs}`;
 }
+
+// ---------- inspecting the graph: hover, click, X-ray ----------
+let sel = null, hover = null, xray = false;     // sel / hover: { kind: "node", i } or { kind: "rel", k }
+const CAPTION_KEYS = ["name", "key", "id", "value", "v", "pos", "i", "c", "k", "day"];
+function caption(i) {
+  const v = G.data[i], p = v.props;
+  const key = CAPTION_KEYS.find((k) => k in p && typeof p[k] !== "object") ?? Object.keys(p).find((k) => typeof p[k] !== "object");
+  return `:${v.labels[0] ?? ""}${key != null ? ` ${key}=${short(p[key], 14)}` : ""}`;
+}
+const short = (v, n) => { const s = fmtVal(v); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+function fmtVal(v, depth = 0) {
+  if (v == null) return "null";
+  if (typeof v === "object" && "$big" in v) return v.$big;
+  if (typeof v === "string") return JSON.stringify(v.length > 80 ? v.slice(0, 80) + "…" : v);
+  if (Array.isArray(v)) {
+    if (depth > 1) return `[… ${v.length}]`;
+    const head = v.slice(0, 8).map((x) => fmtVal(x, depth + 1)).join(", ");
+    return `[${head}${v.length > 8 ? `, … ${v.length.toLocaleString("en-US")} items` : ""}]`;
+  }
+  if (typeof v === "object") {
+    if (depth > 1) return "{…}";
+    return `{${Object.entries(v).slice(0, 6).map(([k, x]) => `${k}: ${fmtVal(x, depth + 1)}`).join(", ")}}`;
+  }
+  return String(v);
+}
+function hitTest(x, y) {
+  if (!G || G.fade < 0.5 || !G.pts.length) return null;
+  let best = null, bd = 11;
+  G.pts.forEach((q, i) => { if (q) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = { kind: "node", i }; } } });
+  if (best) return best;
+  bd = 5;
+  G.edges.forEach(([a, b], k) => {
+    const p = G.pts[a], q = G.pts[b]; if (!p || !q) return;
+    const dx = q.x - p.x, dy = q.y - p.y, l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / l2));
+    const d = Math.hypot(p.x + t * dx - x, p.y + t * dy - y);
+    if (d < bd) { bd = d; best = { kind: "rel", k }; }
+  });
+  return best;
+}
+const props = (p) => {
+  const e = Object.entries(p);
+  return e.length ? `<table>${e.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(fmtVal(v))}</td></tr>`).join("")}</table>`
+    : `<div class="none">no properties</div>`;
+};
+const nodeChip = (i) => `<button class="nref" data-node="${i}"><i style="background:${G.color[i]}"></i>${esc(caption(i))}</button>`;
+function renderInspector() {
+  const el = $("inspect");
+  if (!sel || !G) { el.hidden = true; return; }
+  let html;
+  if (sel.kind === "node") {
+    const v = G.data[sel.i], rels = G.adj[sel.i];
+    html = `<div class="ihead">${v.labels.map((l) => `<span class="lab" style="border-color:${G.color[sel.i]};color:${G.color[sel.i]}">:${esc(l)}</span>`).join(" ") || "<span class='lab'>no label</span>"}
+        <span class="iid">node ${esc(String(v.id))}</span></div>
+      ${props(v.props)}
+      <div class="isub">${rels.length} relationship${rels.length === 1 ? "" : "s"} drawn</div>
+      <div class="irels">${rels.slice(0, 14).map((k) => {
+        const [a, b] = G.edges[k], out = a === sel.i;
+        return `<div><button class="rref" data-rel="${k}" style="color:${G.ecolor[k]}">${out ? "" : "&lt;"}-[:${esc(G.rels[k].type)}]-${out ? "&gt;" : ""}</button> ${nodeChip(out ? b : a)}</div>`;
+      }).join("")}${rels.length > 14 ? `<div class="none">… ${rels.length - 14} more</div>` : ""}</div>`;
+  } else {
+    const r = G.rels[sel.k], [a, b] = G.edges[sel.k];
+    html = `<div class="ihead"><span class="lab" style="border-color:${G.ecolor[sel.k]};color:${G.ecolor[sel.k]}">[:${esc(r.type)}]</span>
+        <span class="iid">relationship ${esc(String(r.id ?? ""))}</span></div>
+      <div class="irels"><div>${nodeChip(a)}</div><div class="arrow" style="color:${G.ecolor[sel.k]}">-[:${esc(r.type)}]-&gt;</div><div>${nodeChip(b)}</div></div>
+      ${props(r.props)}`;
+  }
+  el.innerHTML = `<button class="iclose" title="Close (Esc)">×</button>${html}`;
+  el.hidden = false;
+}
+$("inspect").addEventListener("click", (e) => {
+  if (e.target.closest(".iclose")) { sel = null; renderInspector(); return; }
+  const n = e.target.closest("[data-node]"), r = e.target.closest("[data-rel]");
+  if (n) { sel = { kind: "node", i: +n.dataset.node }; renderInspector(); }
+  else if (r) { sel = { kind: "rel", k: +r.dataset.rel }; renderInspector(); }
+});
+function showTip(x, y) {
+  const tip = $("tip");
+  if (!hover || sel) { tip.hidden = true; return; }
+  tip.innerHTML = hover.kind === "node"
+    ? `<b style="color:${G.color[hover.i]}">${esc(caption(hover.i))}</b><span>click for properties</span>`
+    : `<b style="color:${G.ecolor[hover.k]}">[:${esc(G.rels[hover.k].type)}]</b><span>${esc(caption(G.edges[hover.k][0]))} → ${esc(caption(G.edges[hover.k][1]))}</span>`;
+  tip.hidden = false;
+  tip.style.left = `${Math.min(x + 14, innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${y + 14}px`;
+}
+function setXray(on = !xray) {
+  xray = on;
+  $("xr").setAttribute("aria-pressed", xray);
+  if (xray) pause(true);
+  // closer in X-ray, so the captions have room
+  if (steps[cur].kind === "day") want.dist = xray ? 250 : 430;
+}
+$("xr").onclick = () => setXray();
 
 // ---------- start ----------
 resize();
