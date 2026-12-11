@@ -115,4 +115,16 @@ export const days = {
       Part 2 searches the robots' joint positions, millions of them, keeping only those that can still finish in
       time. The graph variant runs A* with every joint position as a node.`,
   },
+  11: {
+    tagline: "Run the warehouse software backwards.",
+    puzzle: `Coffee killed the only computer that runs the warehouse software: a machine with one accumulator and
+      two instructions, add a number or subtract the accumulator from one, each optionally guarded by a comparison.
+      Part 1 runs the program by hand on item 2026. Part 2 turns it around: count every location ID, negative ones
+      included, that the program sends to 2026.`,
+    cypher: `Part 1 is a single reduce over the parsed lines. Part 2 counts hundreds of trillions of IDs without
+      listing one: the reduce carries how many IDs sit on each accumulator value, as a step function of about a
+      hundred segments. Each instruction shifts or mirrors the segments where it runs, and a sweep over their
+      sorted ends (coll.sort) adds up the ones that land on each other. The graph variant walks the program as a
+      chain of :Add / :Sub nodes and keeps the segments as nodes.`,
+  },
 };
