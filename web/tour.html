@@ -66,7 +66,7 @@ h1 { font: 800 clamp(28px, 2.7vw, 40px)/1.06 var(--display); letter-spacing: -.0
 .timer .k { font: 700 8.5px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }
 .timer .v { font: 600 20px/1.1 var(--display); }
 
-/* X-ray card, bottom right */
+/* Live Cypher card, bottom right */
 .xray { position: fixed; right: 32px; bottom: 76px; width: min(480px, calc(100vw - 64px)); z-index: 2;
   border: 1px solid var(--line); border-radius: 14px; background: var(--card); backdrop-filter: blur(10px);
   box-shadow: 0 20px 60px rgba(0, 0, 0, .5), 0 0 0 1px rgba(143, 216, 255, .05) inset; overflow: hidden; }
@@ -79,7 +79,7 @@ h1 { font: 800 clamp(28px, 2.7vw, 40px)/1.06 var(--display); letter-spacing: -.0
 .chip { border: 1px solid var(--line); background: none; border-radius: 6px; padding: 3px 8px; font: 500 11px/1.2 var(--mono);
   color: var(--soft); cursor: pointer; }
 .chip[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
-.xray pre { margin: 0; padding: 12px 14px; font: 12.5px/1.55 var(--mono); color: var(--ink); max-height: 210px;
+.xray pre { margin: 0; padding: 12px 14px; font: 12.5px/1.55 var(--mono); color: var(--ink); max-height: 240px;
   overflow: auto; white-space: pre; }
 .hl-kw { color: var(--hl-kw); } .hl-str { color: var(--hl-str); } .hl-num { color: var(--hl-num); }
 .hl-cmt { color: var(--hl-cmt); font-style: italic; } .hl-param { color: var(--hl-param); }
@@ -178,7 +178,7 @@ h1 { font: 800 clamp(28px, 2.7vw, 40px)/1.06 var(--display); letter-spacing: -.0
   </div>
 
   <section class="xray" id="xray" aria-label="The Cypher behind this step">
-    <div class="xbar"><span class="tag">X-ray</span><span class="t">Cypher</span><span class="sp"></span><span id="chips"></span></div>
+    <div class="xbar"><span class="tag">Live Cypher</span><span class="sp"></span><span id="chips"></span></div>
     <pre id="code"></pre>
     <div class="res" id="res"></div>
     <div class="live"><i id="dot"></i><span id="live">waking up Relate…</span></div>

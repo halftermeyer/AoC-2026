@@ -106,17 +106,16 @@ function graphOf(day) {
   return p;
 }
 
-// ---------- the step's text and X-ray card ----------
+// ---------- the step's text and Live Cypher card ----------
 let cur = 0, codeVersion = null;
 const holly = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9c-2-3-5-3-7-2 1 2 0 3 1 5 2-1 4 0 6-3zm0 0c2-3 5-3 7-2-1 2 0 3-1 5-2-1-4 0-6-3z" fill="#4fe39a"/><circle cx="6.6" cy="8.6" r="1.6" fill="#ff4d5e"/><circle cx="9.4" cy="8.6" r="1.6" fill="#ff4d5e"/><circle cx="8" cy="6.6" r="1.6" fill="#ff4d5e"/></svg>`;
 const num = (i) => String(i).padStart(2, "0");
 
-function partStatement(code, part) {
-  const st = splitStatements(code);
-  const s = st.find((x) => new RegExp(`AS part${part}\\b`).test(x)) ?? st[st.length - 1] ?? "";
-  // drop comment lines, keep at most 16 lines
-  const lines = s.split("\n").filter((l) => !/^\s*\/\//.test(l));
-  return lines.length > 16 ? lines.slice(0, 15).join("\n") + "\n  …" : lines.join("\n");
+// the whole script of one version as it runs, without the comment lines (the card scrolls)
+function scriptView(code) {
+  return splitStatements(code)
+    .map((x) => x.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").trim())
+    .filter(Boolean).join("\n\n");
 }
 
 function renderStep() {
@@ -189,7 +188,7 @@ async function renderXray() {
   const versions = [{ name: "main", code: d.code }, ...d.variants];
   const v = versions.find((x) => x.name === codeVersion) ?? versions[0];
   $("chips").innerHTML = versions.map((x) => `<button class="chip" data-v="${esc(x.name)}" aria-pressed="${x === v}">${esc(x.name)}</button>`).join(" ");
-  $("code").innerHTML = highlight(partStatement(v.code, 1));
+  $("code").innerHTML = highlight(scriptView(v.code));
   $("code").scrollTop = 0;
   setRes([["…", "part 1"], ["…", "part 2"]], true);
   $("ginfo").hidden = true;
@@ -234,7 +233,8 @@ $("chips").addEventListener("click", (e) => {
   const d = byDay.get(steps[cur].day);
   const v = [{ name: "main", code: d.code }, ...d.variants].find((x) => x.name === codeVersion);
   for (const c of $("chips").children) c.setAttribute("aria-pressed", c === b);
-  $("code").innerHTML = highlight(partStatement(v.code, 1));
+  $("code").innerHTML = highlight(scriptView(v.code));
+  $("code").scrollTop = 0;
   pause(true);
 });
 
