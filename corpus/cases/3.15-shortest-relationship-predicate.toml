@@ -1,0 +1,21 @@
+id = "3.15-shortest-relationship-predicate"
+title = "ANY SHORTEST with a predicate on the quantified relationship enumerates walks instead of searching"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#315-any-shortest-with-a-predicate-on-the-quantified-relationship-enumerates-walks-confirmed"
+owner = "relate"
+kind = "perf"
+# a 5 x 5 grid; the same query without the WHERE e.w IS NOT NULL takes 0.000 s
+setup = [
+  "UNWIND range(0, 24) AS i CREATE (:G {i: i})",
+  "MATCH (a:G) WHERE a.i % 5 < 4 MATCH (b:G {i: a.i + 1}) CREATE (a)-[:E {w: 1}]->(b)",
+  "MATCH (a:G) MATCH (b:G {i: a.i + 5}) CREATE (a)-[:E {w: 1}]->(b)",
+]
+query = "MATCH p = ANY SHORTEST (a:G {i: 0})-[e:E WHERE e.w IS NOT NULL]-{1,100}(b:G {i: 24}) RETURN length(p) AS l"
+
+[expect]
+rows = [{ l = 8 }]
+max_seconds = 1
+
+[known]  # Relate 1.5.0, run 2026-12-12
+native = "MEM"
+wasm = "TIMEOUT"
+note = "past 1.6 GB in 22 s on native, still running at 60 s on WASM (4 x 4 grid: 0.04 s, 3 x 3: 0.001 s: exponential in the grid size); without the predicate 0.000 s"

@@ -1,0 +1,15 @@
+id = "5.7-property-map-refers-to-earlier-node"
+title = "MATCH (x:C), (r:R {i: x.room}) fails with 'x not defined' when there are fewer :R than :C nodes"
+report = "../relate-feedback/FEEDBACK-2015-2023.md#57-match-xc-rr-i-xroom-fails-with-x-not-defined-when-there-are-fewer-r-than-c-nodes-confirmed-neo4j-accepts-it"
+owner = "relate"
+kind = "error"
+setup = ["CREATE (:C {room: 0}), (:C {room: 0}), (:R {i: 0})"]
+query = "MATCH (x:C), (r:R {i: x.room}) RETURN count(*) AS n"
+
+[expect]
+rows = [{ n = 2 }]
+
+[known]  # Relate 1.5.0, run 2026-12-12
+native = "ERROR"
+wasm = "ERROR"
+note = "syntax error: UndefinedVariable: variable 'x' not defined; with 2 :R nodes and 1 :C it gives the right count; MATCH (x:C) MATCH (r:R {i: x.room}) works"

@@ -21,6 +21,15 @@ export const outro = {
   more: `Open any day in the app to edit the Cypher, paste your own input and watch the graph it builds.`,
 };
 
+// used instead of outro once every day of the year is solved
+export const outroDone = {
+  eyebrow: "All lit",
+  title: "Merry Christmas, graph people.",
+  text: `Every ornament on the tree is lit: twelve days of Advent of Code 2026, all solved in pure Cypher, each one
+    in three versions checked on two engines and against an independent Python check. The star is the last day.`,
+  more: `Open any day in the app to edit the Cypher, paste your own input and watch the graph it builds.`,
+};
+
 export const days = {
   1: {
     tagline: "Count what's in the dusty shed.",
@@ -126,5 +135,16 @@ export const days = {
       hundred segments. Each instruction shifts or mirrors the segments where it runs, and a sweep over their
       sorted ends (coll.sort) adds up the ones that land on each other. The graph variant walks the program as a
       chain of :Add / :Sub nodes and keeps the segments as nodes.`,
+  },
+  12: {
+    tagline: "Walk across a workshop that holds itself.",
+    puzzle: `Santa's workshop is space-warped: every room type is a template of other rooms, and a room can also be
+      laid out as a small maze with one door in the middle of each wall. Starting from room T, eight rounds of
+      expansion give a map ten million times wider than a room. The question: the fewest steps from its left edge
+      to its right edge.`,
+    cypher: `The map is never built. Expanded once more, a room still has its four doors, so the solution carries a
+      4 x 4 door-to-door distance matrix per room type and per level, nine levels deep. Inside a template the rooms
+      that can be reached form a tree, so each route is a fixed sum of the level below. The graph variant finds the
+      routes with ANY SHORTEST over door nodes, and found two Relate bugs along the way.`,
   },
 };

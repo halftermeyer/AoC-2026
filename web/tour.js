@@ -15,6 +15,8 @@ const byDay = new Map(solved.map((d) => [d.day, d]));
 const titleOf = (d) => (d.code.match(/^\/\/ Advent of Code \d+ - Day \d+: (.+)$/m) || [])[1] ?? `Day ${d.day}`;
 
 // ---------- steps ----------
+// the whole year solved: the closing step celebrates instead of counting the days left
+const complete = solved.length >= DAYS_IN_YEAR && !!T.outroDone;
 const steps = [{ kind: "intro" }, ...solved.map((d) => ({ kind: "day", day: d.day })), { kind: "outro" }];
 const STEP_MS = { intro: 16000, day: 26000, outro: 16000 };
 
@@ -133,7 +135,7 @@ function renderStep() {
         <a class="pill" href="https://adventofcode.com/${YEAR}/day/${st.day}" target="_blank" rel="noopener">The puzzle ↗</a>
       </div>`;
   } else {
-    const c = st.kind === "intro" ? T.intro : T.outro;
+    const c = st.kind === "intro" ? T.intro : complete ? T.outroDone : T.outro;
     html = `<div class="eyebrow">${holly}<span>${n}</span><b>${esc(c.eyebrow)}</b></div>
       <h1>${esc(c.title)}</h1><p>${esc(c.text)}</p><p>${esc(c.more)}</p>
       <div class="links">${st.kind === "intro"
@@ -159,13 +161,15 @@ RETURN count(d) AS days,
 const outroQuery = `UNWIND range(1, $total) AS day
 WITH day WHERE NOT day IN $solved
 RETURN count(day) AS days_to_go`;
+const doneQuery = `UNWIND $solved AS day
+RETURN count(day) AS days_solved, 2 * count(day) AS stars`;
 
 let xrayToken = 0;
 async function renderXray() {
   const st = steps[cur], token = ++xrayToken;
   const dot = $("dot");
   if (st.kind !== "day") {
-    const q = st.kind === "intro" ? introQuery : outroQuery;
+    const q = st.kind === "intro" ? introQuery : complete ? doneQuery : outroQuery;
     $("chips").innerHTML = "";
     $("ginfo").hidden = true;
     $("code").innerHTML = highlight(q);
@@ -190,7 +194,8 @@ async function renderXray() {
   $("chips").innerHTML = versions.map((x) => `<button class="chip" data-v="${esc(x.name)}" aria-pressed="${x === v}">${esc(x.name)}</button>`).join(" ");
   $("code").innerHTML = highlight(scriptView(v.code));
   $("code").scrollTop = 0;
-  setRes([["…", "part 1"], ["…", "part 2"]], true);
+  const hasPart2 = /\bAS part2\b/.test(d.code);  // the last day has a single puzzle
+  setRes(hasPart2 ? [["…", "part 1"], ["…", "part 2"]] : [["…", "part 1"]], true);
   $("ginfo").hidden = true;
   if (engineError) { setLive("err", engineError); return; }
   setLive("run", "running the main solution on the example…");
@@ -198,7 +203,8 @@ async function renderXray() {
   if (token !== xrayToken) return;
   if (a.error) { setLive("err", a.error.slice(0, 160)); return; }
   const two = d.example2 != null;
-  setRes([[fmt(a.part1), two ? "part 1 · example 1" : "part 1"], [fmt(a.part2), two ? "part 2 · example 2" : "part 2"]]);
+  setRes([[fmt(a.part1), two ? "part 1 · example 1" : "part 1"],
+    ...(hasPart2 ? [[fmt(a.part2), two ? "part 2 · example 2" : "part 2"]] : [])]);
   setLive("ok", `Live from Relate ${data.relate} (WebAssembly) · main solution on the puzzle's example${d.example2 != null ? "s" : ""} · ${a.secs.toFixed(2)} s`);
   // the graph version's graph, drawn in place of the ornament
   if (graphVariant(st.day)) {
