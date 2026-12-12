@@ -10,7 +10,12 @@ query = "RETURN size(reduce(s = [], i IN range(1, $n) | s + [[i, i, i, i]])) AS 
 rows = [{ n = 10000 }]  # Neo4j 2026.10.2
 max_seconds = 0.5  # the same 10k appends of integers take ~0.4 s on Relate (itself quadratic); Neo4j is instant
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "3.3 s native / 4.7 s WASM (10k appends of 4-int lists); Neo4j 0.02 s"

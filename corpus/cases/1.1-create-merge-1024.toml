@@ -9,7 +9,12 @@ query = "MATCH (p:P) RETURN count(*) AS c, count(DISTINCT p.x) AS d"
 [expect]
 rows = [{ c = 1026, d = 1026 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0 when the case was written
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0 when the case was written
 native = "FAIL"
 wasm = "FAIL"
 note = "1027 nodes for 1026 distinct x: the MERGE of each 1,024-row batch does not see the next batch's CREATEs"

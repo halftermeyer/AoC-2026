@@ -13,7 +13,12 @@ query = "MATCH (n:T) MATCH p = (n)-[:R*0..]->() RETURN count(*) AS c"
 rows = [{ c = 490050 }]  # Neo4j 2026.10.2
 max_seconds = 1.5  # without p = the same 490k paths take ~0.6 s on Relate
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "5.6 s native / 10.4 s WASM; Neo4j 0.15 s"

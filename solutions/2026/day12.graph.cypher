@@ -37,7 +37,7 @@ UNWIND [j IN range(0, size(g) - 1) WHERE g[j] = '.'] AS j
 CREATE (:Cell {id: r.i * 1000 + j, room: r.i, j: j});
 
 CYPHER 25
-// two MATCH clauses: in one, Relate 1.5.0 loses x when there are fewer :Room than :Cell nodes (FEEDBACK 5.7)
+// two MATCH clauses: in one, Relate (1.5.0, 1.6.0) loses x when there are fewer :Room than :Cell nodes (FEEDBACK 5.7)
 MATCH (x:Cell)
 MATCH (r:Room {i: x.room})
 UNWIND [CASE WHEN x.j % r.n < r.n - 1 THEN x.id + 1 END, x.id + r.n] AS y
@@ -84,8 +84,8 @@ MATCH (x:Door {id: r.i * 10000 + [c * r.n, c, c * r.n + r.n - 1, (r.n - 1) * r.n
 SET x:Port;
 
 // part 1: one level per round. The THROUGH relationships are rebuilt from the sub-rooms' distances of the previous
-// level, only between doors that connect (a predicate on w inside ANY SHORTEST makes Relate 1.5.0 enumerate walks
-// instead: FEEDBACK 3.15), then each pair of ports is joined by ANY SHORTEST, and the route's weight is the sum of
+// level, only between doors that connect (a predicate on w inside ANY SHORTEST would be simpler, but Relate 1.5.0
+// enumerates walks then: FEEDBACK 3.15, fixed in 1.6.0), then each pair of ports is joined by ANY SHORTEST, and the route's weight is the sum of
 // its w. Counting hops instead of weights is safe here: the rooms reachable from a port form a tree, so a
 // route between two ports goes through the same sub-rooms whatever it costs, and inside one sub-room the direct
 // THROUGH (one hop) is never longer than a detour through its third door (its distances are shortest paths).

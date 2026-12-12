@@ -9,7 +9,12 @@ query = "UNWIND range(1, $rows) AS i WITH i, [x IN range(0, 49) | x + i] AS d RE
 [expect]
 rows = [{ c = 100000 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "ERROR"
 wasm = "ERROR"
 note = "DataError: single value of 256 MB"

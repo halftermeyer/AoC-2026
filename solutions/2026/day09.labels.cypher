@@ -2,6 +2,8 @@
 // https://adventofcode.com/2026/day/9
 // $data = puzzle input. Statements end with ';' at end of line.
 // @preview mixed-label-syntax,coll-has
+// @relate 1.5.0
+// Relate 1.6.0 hides the coll-has preview, so this variant runs on 1.5.0 only (the app offers to switch).
 // The graph of day09.graph.cypher, with the state in labels: a tile still undecided is :Tile:Damaged, a decided one
 // :Tile:Known, and the board edge and obstructions are :Void. Two Relate previews:
 // - mixed-label-syntax: one clause may mix the colon form (:Tile:Damaged) with GQL label expressions (n:!Tile) in

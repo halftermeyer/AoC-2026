@@ -14,7 +14,12 @@ query = "MATCH (c:Key) SET c.opacity = 1 RETURN count(*) AS c"
 rows = [{ c = 40000 }]  # Neo4j 2026.10.2
 max_seconds = 0.4  # 40k nodes; the same SET on 160k nodes takes 0.53 s on Relate without the constraint
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "1.25 s native / 3.2 s WASM for 40k nodes; Neo4j 0.13 s"

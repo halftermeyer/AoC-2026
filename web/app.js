@@ -34,6 +34,7 @@ function setRelate(x) {
   if (cur) setHash();
   setStatus(`loading Relate ${x}…`);
   startWorker();
+  markNeeds();
 }
 $("ver").onchange = () => setRelate($("ver").value);
 // every Advent of Code year (2015 on): 25 days a year until 2024, 12 from 2025
@@ -252,7 +253,16 @@ $("code").oninput = () => {
   markStale();
 };
 $("reset").onclick = () => { store.set(ckey("code"), null); store.set(ckey("code:base"), null); $("code").value = baseCode(); markStale(); };
-function loadCode() { $("code").value = store.get(ckey("code")) ?? baseCode(); markStale(); }
+function loadCode() { $("code").value = store.get(ckey("code")) ?? baseCode(); markStale(); markNeeds(); }
+// a file that only runs on one Relate version says so (// @relate 1.5.0: its previews are gone in later versions)
+const headerRelate = (src) => (src.match(/^\/\/\s*@relate\s+(\d+\.\d+\.\d+)\s*$/m) || [])[1] || null;
+function markNeeds() {
+  const need = headerRelate($("code").value);
+  $("needs").hidden = !need || need === relateVer;
+  if (need && need !== relateVer)
+    $("needs").innerHTML = `needs Relate ${esc(need)}: <a href="#" id="needsGo">switch to it</a>`;
+}
+$("needs").onclick = (e) => { if (e.target.id === "needsGo") { e.preventDefault(); setRelate(headerRelate($("code").value)); } };
 // your saved edit wins over the published code: say so when the published code changed since
 function markStale() {
   const stale = store.get(ckey("code")) != null && store.get(ckey("code:base")) !== baseCode();

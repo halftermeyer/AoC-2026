@@ -14,7 +14,12 @@ query = "MATCH (a:C {i: 0}) ((x)-[:V]->()-[:R]->()){0,300} (b:C {i: $n}) RETURN 
 [expect]
 rows = [{ c = 1 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "ERROR"
 note = "native 1 (passes the cap check); WASM TRAP: Maximum call stack size exceeded instead of the depth error"

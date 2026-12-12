@@ -3,6 +3,8 @@
 // $data = puzzle input. Statements end with ';' at end of line.
 // Example: three regions (28, 36, 48: part 1 = 48384; 21, 16, 34: part 2 = 11424).
 // @preview cypher-annotations
+// @relate 1.5.0
+// Relate 1.6.0 hides the cypher-annotations preview, so this variant runs on 1.5.0 only (the app offers to switch).
 // The same program as day10.graph.cypher, with the cypher-annotations preview: `@name(params)` directly before a
 // clause. Relate parses and discards them (they change nothing), so here they label what each step is and what
 // stops a loop, where a comment would otherwise sit. One parameter may be positional; two or more must be named.

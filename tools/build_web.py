@@ -4,7 +4,7 @@ puts the Relate WASM package in web/vendor/relate-wasm/ (downloaded from the Git
 Never bundles inputs/ : AoC asks people not to publish their puzzle inputs."""
 import hashlib, io, json, pathlib, re, tarfile, urllib.request, zipfile
 
-RELATE_VERSION = "1.5.0"
+RELATE_VERSION = "1.6.0"
 ROOT = pathlib.Path(__file__).parent.parent
 WEB = ROOT / "web"
 

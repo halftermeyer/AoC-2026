@@ -12,7 +12,12 @@ RETURN count(*) AS c"""
 rows = [{ c = 200 }]  # Neo4j 2026.10.2
 max_seconds = 0.4  # 40k CREATEs; 160k take 0.59 s with no schema, 0.87 s with a single-property IS UNIQUE
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "1.0 s native / 2.5 s WASM for 40k nodes; Neo4j 0.3 s"

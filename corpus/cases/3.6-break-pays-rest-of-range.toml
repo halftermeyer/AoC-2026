@@ -11,7 +11,12 @@ REPORT STATUS AS s RETURN count(*) AS c"""
 rows = [{ c = 1000000 }]  # Neo4j 2026.10.2
 max_seconds = 0.1  # the loop breaks at row 1; the same with range(1, 1000) takes 0.00 s
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "0.57 s native / 1.0 s WASM; Neo4j 0.77 s (same semantics: an ask for both)"

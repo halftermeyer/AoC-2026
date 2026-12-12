@@ -9,7 +9,12 @@ query = "RETURN apoc.convert.fromJsonList('[1,[2,3],[[4]]]') AS l"
 [expect]
 rows = [{ l = [1, [2, 3], [[4]]] }]
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "ERROR"
 wasm = "ERROR"
 note = "UnknownFunction apoc.convert.fromJsonList()"

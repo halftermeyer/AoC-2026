@@ -8,7 +8,12 @@ query = "RETURN 9007199254740993 AS big, 4611686018427387904 + 1 AS big2"
 [expect]
 rows = [{ big = 9007199254740993, big2 = 4611686018427387905 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "FAIL"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "FAIL"
 note = "WASM returns 9007199254740992 / 4611686018427388000 (JSON.parse of the envelope); native exact"

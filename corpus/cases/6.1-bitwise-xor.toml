@@ -9,7 +9,12 @@ query = "RETURN bitXor(12, 10) AS x, bitAnd(12, 10) AS a, bitOr(12, 10) AS o, bi
 [expect]
 rows = [{ x = 6, a = 8, o = 14, s = 1099511627776 }]
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "ERROR"
 wasm = "ERROR"
 note = "UnknownFunction bitXor() on every engine (Neo4j only has apoc.bitwise.op)"

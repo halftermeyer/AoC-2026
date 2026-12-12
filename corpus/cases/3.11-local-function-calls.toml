@@ -11,7 +11,12 @@ RETURN reduce(s = 0, i IN range(1, 600000) | s + f(i)) AS s"""
 rows = [{ s = 1799997 }]  # the sum of i % 7 for i in 1..600000 (Neo4j has no DEFINE FUNCTION to compare with)
 max_seconds = 1  # inline, the same reduce takes ~0.13 s
 
-[known]  # Relate 1.5.0, run 2026-12-05
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-05
 native = "ERROR"
 wasm = "ERROR"
 note = "NestedEvaluationBudgetExceeded past 500,000 calls; 200k calls take 1.28 s vs 0.043 s inline"

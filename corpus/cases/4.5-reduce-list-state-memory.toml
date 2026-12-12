@@ -10,7 +10,12 @@ RETURN reduce(st = [l, 0], i IN range(1, 30) | [st[0], st[1] + 1])[1] AS steps""
 rows = [{ steps = 30 }]  # Neo4j 2026.10.2
 max_mb = 400   # the list is ~8-16 MB of integers; 30 steps should not need more than a few copies
 
-[known]
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]
 native = "MEM"
 wasm = "PASS"
 note = "native peaks ~600 MB at 30 steps (1.36 GB at 50), WASM ~175 MB"

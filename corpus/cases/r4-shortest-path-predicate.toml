@@ -16,7 +16,12 @@ RETURN length(p) AS l"""
 rows = []  # Neo4j 2026.10.2: the MATCH ... WHERE is applied after SHORTEST 1 picks the 4-hop path, so no row
 # (the report expected 16; a pre-filter needs the predicate inside the selected pattern)
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "PASS"
 note = "no row on Relate AND on Neo4j: the WHERE after a SHORTEST pattern is a post-filter in both; a docs item, not a Relate bug"

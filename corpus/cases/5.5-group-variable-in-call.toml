@@ -11,7 +11,12 @@ RETURN c"""
 [expect]
 rows = [{ c = 2 }]  # Neo4j 2026.10.2
 
-[known]
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]
 native = "ERROR"
 wasm = "ERROR"
 note = "NonLocalGroupVariableReference; workaround: WITH [r IN pre | r] AS used"

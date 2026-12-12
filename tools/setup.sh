@@ -3,7 +3,7 @@
 # Claude Code skill, and the uv environment. Re-run with RELATE_VERSION=x.y.z to upgrade.
 # Uses GitHub releases (relatedb.ai/install.sh works too, when reachable).
 set -euo pipefail
-VER="${RELATE_VERSION:-1.5.0}"
+VER="${RELATE_VERSION:-1.6.0}"
 BASE="https://github.com/relatedb/relate/releases/download/v${VER}"
 cd "$(dirname "$0")/.."
 

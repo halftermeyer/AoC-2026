@@ -4,7 +4,7 @@
 # Inside the repo, `uv run corpus/run.py` needs none of this (tools/setup.sh). RELATE_VERSION=x.y.z to pick a version.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VER="${RELATE_VERSION:-1.5.0}"
+VER="${RELATE_VERSION:-1.6.0}"
 BASE="https://github.com/relatedb/relate/releases/download/v${VER}"
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64)  WHL="relate_db-${VER}-cp39-abi3-macosx_11_0_arm64.whl" ;;

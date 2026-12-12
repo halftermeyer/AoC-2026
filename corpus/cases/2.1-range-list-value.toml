@@ -9,7 +9,12 @@ query = "RETURN size(range(1, $n)) AS a"
 [expect]
 rows = [{ a = 4194305 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "ERROR"
 wasm = "ERROR"
 note = "DataError: tried to build a single value of 384 MB (2^22 + 1 integers)"

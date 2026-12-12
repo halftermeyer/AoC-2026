@@ -15,7 +15,12 @@ query = "MATCH (c:Cell) MATCH (x:Cell&!Symbol {id: c.id + 1}) RETURN count(*) AS
 rows = [{ label_expr_neg = 2699 }]  # Neo4j 2026.10.2
 max_seconds = 0.2  # the WHERE NOT x:Symbol spelling takes 0.01 s on Relate
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "4.1 s native / 6.9 s WASM; Neo4j 0.02 s"

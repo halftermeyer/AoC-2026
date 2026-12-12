@@ -9,7 +9,12 @@ query = "UNWIND range(1, 20000) AS x WITH x WHERE size([y IN range(1, 2000) WHER
 rows = [{ x = 1 }]  # Neo4j 2026.10.2
 max_seconds = 1  # one row is enough: Neo4j takes 0.08 s; without LIMIT, every row costs 5.7 s on Relate
 
-[known]  # Relate 1.5.0, run 2026-12-04
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-04
 native = "SLOW"
 wasm = "SLOW"
 note = "5.7-5.9 s native, as without LIMIT; MATCH ... WHERE <test> LIMIT 1 is lazy (0.004 s), WITH n WHERE / FILTER are not"

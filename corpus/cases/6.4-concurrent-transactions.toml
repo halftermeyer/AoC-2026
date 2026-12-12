@@ -9,7 +9,12 @@ WITH count(*) AS rows MATCH (w:W) RETURN count(w) AS c"""
 [expect]
 rows = [{ c = 1000 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "PASS"
 note = "does NOT reproduce as a gap: IN 4 CONCURRENT TRANSACTIONS is accepted and gives 1000 (whether it runs in parallel is not checked)"

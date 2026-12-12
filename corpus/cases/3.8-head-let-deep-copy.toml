@@ -11,7 +11,12 @@ query = """RETURN reduce(s = {mem: range(1, 2000), i: 0}, k IN range(1, $steps) 
 rows = [{ i = 300000 }]  # Neo4j 2026.10.2
 max_seconds = 1.5  # the same three bindings written as reduce(r = null, x IN [v] | ...) take ~0.94 s on Relate
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "3.5 s native / 3.2 s WASM; Neo4j 0.11 s"

@@ -9,7 +9,12 @@ query = "MATCH (a:P), (c:P) RETURN a, c NEXT RETURN count(*) AS next_rows"
 [expect]
 rows = [{ next_rows = 250000 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "ERROR"
 wasm = "PASS"
 note = "native DataError: single value of 256 MB; WASM passes (430 MB)"

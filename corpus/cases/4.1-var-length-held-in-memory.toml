@@ -14,7 +14,12 @@ query = "MATCH (s:V {i: 0})-[:E*0..7]-(e:V) RETURN count(*) AS all_ends"
 rows = [{ all_ends = 845833 }]  # Neo4j 2026.10.2
 max_mb = 150  # a DFS feeding count(*) needs a stack of 7 hops; ~150 MB leaves room for the runtime itself
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "MEM"
 wasm = "MEM"
 note = "peak 493 MB native / 641 MB WASM for 846k matches"

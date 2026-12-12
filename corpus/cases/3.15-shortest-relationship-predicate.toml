@@ -15,7 +15,12 @@ query = "MATCH p = ANY SHORTEST (a:G {i: 0})-[e:E WHERE e.w IS NOT NULL]-{1,100}
 rows = [{ l = 8 }]
 max_seconds = 1
 
-[known]  # Relate 1.5.0, run 2026-12-12
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-12
 native = "MEM"
 wasm = "TIMEOUT"
 note = "past 1.6 GB in 22 s on native, still running at 60 s on WASM (4 x 4 grid: 0.04 s, 3 x 3: 0.001 s: exponential in the grid size); without the predicate 0.000 s"

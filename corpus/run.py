@@ -224,7 +224,8 @@ def run_cases(prefixes, runners):
             v, detail = verdict(case, fn(job))
             tally[v] = tally.get(v, 0) + 1
             was = case.get("known", {}).get(name)
-            changed = f"  << was {was} on Relate 1.5.0" if was and was != v and name != "neo4j" else ""
+            ver = case.get("known", {}).get("relate", "1.5.0")
+            changed = f"  << was {was} on Relate {ver}" if was and was != v and name != "neo4j" else ""
             if changed:
                 tally["changed"] = tally.get("changed", 0) + 1
             cells.append(f"{name}={v}" + (f" ({detail[:160]})" if detail else "") + changed)

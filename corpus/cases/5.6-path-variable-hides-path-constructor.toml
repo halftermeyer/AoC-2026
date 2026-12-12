@@ -11,7 +11,12 @@ RETURN length(path) AS l, length(PATH[a]) AS l0"""
 [expect]
 rows = [{ l = 1, l0 = 0 }]  # the same query with the variable renamed (p) gives this on Relate; Neo4j has no PATH[...]
 
-[known]  # Relate 1.5.0, run 2026-12-08
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "ERROR"
+wasm = "ERROR"
+
+[known_150]  # Relate 1.5.0, run 2026-12-08
 native = "ERROR"
 wasm = "ERROR"
 note = "syntax error: UndefinedVariable: variable 'PATH' not defined (also with reduce(path = ...), [path IN ...], WITH x AS path; any case)"

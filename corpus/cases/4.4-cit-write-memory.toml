@@ -12,7 +12,12 @@ WITH count(*) AS rounds MATCH (c:C) RETURN max(c.v) AS v"""
 rows = [{ v = 50 }]  # Neo4j 2026.10.2
 max_mb = 200  # the live graph is 20k small nodes; 50 committed rounds of SETs should not pile up (reported 543 MB)
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "MEM"
+wasm = "MEM"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "MEM"
 wasm = "MEM"
 note = "peak 515 MB native / 409 MB WASM"

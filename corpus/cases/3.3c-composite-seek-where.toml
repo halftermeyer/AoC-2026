@@ -14,7 +14,12 @@ query = "MATCH (l:Cell) MATCH (r:Cell) WHERE r.x = l.x + 1 AND r.y = l.y RETURN 
 rows = [{ composite_where = 39800 }]  # Neo4j 2026.10.2
 max_seconds = 0.3  # the same lookup on a single-property index (id) takes 0.11 s on Relate for 40k cells
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "3.8 s native / 7.4 s WASM (4.5x the map spelling); Neo4j 0.14 s"

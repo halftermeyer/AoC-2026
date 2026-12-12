@@ -15,6 +15,7 @@ A day file is plain Cypher. Statements end with `;` at the end of a line.
   // @example-params {iter: 10}     extra parameters for the example
   // @example2-params {...}         extra parameters for example 2 (examples/dayNN-2.txt)
   // @preview local-callables        Relate preview features this file needs (comma-separated)
+  // @relate 1.5.0                  the only Relate version this file runs on (its previews are gone later)
 Variants (dayNN.<name>.cypher) are exploratory alternatives: other models, preview features.
 Each statement's rows are printed; columns named part1 / part2 are highlighted.
 """
@@ -70,6 +71,9 @@ def run(year, day, example, db, timeout, variant=None):
         sys.exit(f"missing {data_file.relative_to(ROOT)}"
                  + ("" if example else f"  (try: uv run aoc.py fetch {day})"))
     src = code.read_text()
+    need = re.search(r"^//\s*@relate\s+(\d+\.\d+\.\d+)\s*$", src, flags=re.M)
+    if need and need.group(1) != relate.__version__:
+        sys.exit(f"{code.name} needs Relate {need.group(1)} (installed: {relate.__version__})")
     preview = header_preview(src)
     conn = relate.connect(db or ":memory:", preview=preview)
     if timeout:

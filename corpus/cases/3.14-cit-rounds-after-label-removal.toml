@@ -15,7 +15,12 @@ WITH count(*) AS rounds MATCH (t:T) RETURN rounds, count(t) AS t"""
 rows = [{ rounds = 1000, t = 999 }]  # Neo4j 2026.10.2 (6.5 s there: its commit cost, 5.6 s without the removal)
 max_seconds = 0.5  # the same rounds without the label removal: ~0.02 s; as separate statements after it: ~0.02 s
 
-[known]  # Relate 1.5.0, run 2026-12-10
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-10
 native = "SLOW"
 wasm = "SLOW"
 note = "~5 ms per later round per 100k labels removed; DELETE of the 100k nodes instead: ~3 ms (50k 1.3 s, 100k 3.4 s, 200k 10 s for 1,000 rounds)"

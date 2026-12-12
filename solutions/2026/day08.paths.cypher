@@ -2,6 +2,8 @@
 // https://adventofcode.com/2026/day/8
 // $data = puzzle input. Statements end with ';' at end of line.
 // @preview path-construction,path-concatenation
+// @relate 1.5.0
+// Relate 1.6.0 hides both previews, so this variant runs on 1.5.0 only (the app offers to switch).
 // The graph of day08.graph.cypher, but each password letter's answer is a path built hop by hop: start from
 // PATH[p] (a path of one node, path-construction), then append each COPY_OF hop with p || PATH[x, r, y]
 // (path-concatenation) until the last node is a seed letter. The path is the letter's whole derivation: its last node

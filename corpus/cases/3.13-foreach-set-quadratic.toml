@@ -14,7 +14,12 @@ RETURN size(ts) AS n"""
 rows = [{ n = 20000 }]
 max_seconds = 0.5  # the same writes as UNWIND ts AS t SET t.j = 1: ~0.04 s on Relate
 
-[known]  # Relate 1.5.0, run 2026-12-09
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "SLOW"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-09
 native = "SLOW"
 wasm = "SLOW"
 note = "2k: 0.04 s, 4k: 0.14 s, 8k: 0.54 s (x4 per x2); 19k nodes with a list value each: 30 s"

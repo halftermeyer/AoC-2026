@@ -13,7 +13,12 @@ ORDER BY d DESC WITH n, collect(d) AS ds RETURN count(*) AS c"""
 [expect]
 rows = [{ c = 9801 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "PASS"
 note = "does NOT reproduce: returns 9801 on both (6.7 s native / 12 s WASM vs 1.2 s Neo4j), no DataError"

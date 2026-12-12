@@ -16,7 +16,12 @@ query = "MATCH (s:G {x: 0, y: 0}), (p:Target) RETURN EXISTS { (s)-[:R]->{0,30}(p
 rows = [{ reached = false }]  # Neo4j 2026.10.2
 max_seconds = 0.1  # a reachability test on 10 nodes (answer: false); Neo4j also enumerates trails (~0.25 s)
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "SLOW"
 wasm = "SLOW"
 note = "0.37 s native / 0.69 s WASM; Neo4j 0.24 s: both enumerate trails"

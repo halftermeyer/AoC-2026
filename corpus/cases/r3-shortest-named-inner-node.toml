@@ -16,7 +16,12 @@ rows = [{ named = 22 }]  # Neo4j 2026.10.2
 max_seconds = 0.5  # 2^20 paths: 1.4.0 needed > 1.5 GB at 19 layers; a BFS answers instantly
 max_mb = 200
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "SLOW"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "PASS"
 wasm = "PASS"
 note = "fixed in 1.5.0: instant at 20 layers on both engines"

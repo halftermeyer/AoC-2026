@@ -25,10 +25,11 @@ Probed 2026-12-06 (native, with and without the preview, to tell "unknown functi
 The four previews above that resisted probing on 2026-12-06 are documented in the Relate repository: the ADRs in
 `docs/adr/` and the parser sources (github.com/relatedb/relate). Our probes had used the wrong names or shapes.
 
-## Relate 1.6.0
+## Relate 1.6.0 (the repo's version since 2026-12-12)
 
 1.6.0 keeps only `local-callables`, `ontology`, `mixed-label-syntax`, `coll-zip`, `vortex-store`: the others are
-hidden (not graduated), so `day08.paths` needs 1.5.0.
+hidden (not graduated), so `day08.paths` needs 1.5.0. It carries `// @relate 1.5.0`: `aoc.py` and `wasm_run.mjs`
+refuse it on 1.6.0, and the app offers to switch to 1.5.0 when it is open. The table above was probed on 1.5.0.
 
 ## Not relevant to Advent of Code
 

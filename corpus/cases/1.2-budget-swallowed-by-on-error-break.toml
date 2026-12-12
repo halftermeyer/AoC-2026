@@ -14,7 +14,12 @@ RETURN count(CASE WHEN s.committed = true THEN 1 END) AS committed"""
 [expect]
 rows = [{ committed = 600 }]  # Neo4j 2026.10.2
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "FAIL"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "FAIL"
 wasm = "FAIL"
 note = "249 of 600 rounds committed, no error: NestedEvaluationBudgetExceeded is only in REPORT STATUS"

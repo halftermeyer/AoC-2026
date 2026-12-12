@@ -57,7 +57,12 @@ params = {}
 [expect]          # rows = [...] | error = "substring", and optionally max_seconds = 5 / max_mb = 400
 rows = [{c = 1026, d = 1026}]
 
-[known]           # what Relate 1.5.0 does
+[known]           # what the current Relate (relate = its version) does; run.py flags any change
+relate = "1.6.0"
+native = "FAIL"
+wasm = "FAIL"
+
+[known_150]       # what Relate 1.5.0 did, kept when the baseline moved
 native = "FAIL"
 wasm = "FAIL"
 note = "1027 nodes for 1026 distinct x"

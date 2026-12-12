@@ -11,14 +11,14 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "relate-db", path = "vendor/relate_db-1.5.0-cp39-abi3-macosx_11_0_arm64.whl" }]
+requires-dist = [{ name = "relate-db", path = "vendor/relate_db-1.6.0-cp39-abi3-macosx_11_0_arm64.whl" }]
 
 [[package]]
 name = "relate-db"
-version = "1.5.0"
-source = { path = "vendor/relate_db-1.5.0-cp39-abi3-macosx_11_0_arm64.whl" }
+version = "1.6.0"
+source = { path = "vendor/relate_db-1.6.0-cp39-abi3-macosx_11_0_arm64.whl" }
 wheels = [
-    { filename = "relate_db-1.5.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:ba3f326555b3ec58ca63032526b9c994cc0a0b5d10ad0919e70faf34da109ede" },
+    { filename = "relate_db-1.6.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:91b99d0d72f37fb76faff5d93dd7cb9767987da945c3a2817dc810b12dd80c8f" },
 ]
 
 [package.metadata]

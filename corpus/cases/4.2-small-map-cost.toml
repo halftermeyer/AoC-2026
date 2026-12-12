@@ -10,7 +10,12 @@ query = "RETURN size([i IN range(1, $n) | {a: i}]) AS n"
 rows = [{ n = 200000 }]  # Neo4j 2026.10.2
 max_mb = 150  # 200k one-element lists take ~20 MB over the runtime; a one-key map should cost about the same
 
-[known]  # Relate 1.5.0, run 2026-12-02
+[known]  # Relate 1.6.0, run 2026-12-12
+relate = "1.6.0"
+native = "PASS"
+wasm = "PASS"
+
+[known_150]  # Relate 1.5.0, run 2026-12-02
 native = "MEM"
 wasm = "MEM"
 note = "peak 248 MB native / 274 MB WASM for 200k one-key maps"
